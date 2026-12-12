@@ -1,0 +1,15 @@
+# Build artifacts
+build/
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.d
+
+# IDE / Editor
+.vscode/
+.idea/
+compile_commands.json
+*.swp
+*~
