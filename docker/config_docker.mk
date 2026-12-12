@@ -1,17 +1,19 @@
-DOCKER_IMG        := ghcr.io/code-mechanic/stm32_lab
-DOCKER_VERSION    := latest
-DOCKER_PATH       := $(DOCKER_IMG):$(DOCKER_VERSION)
-CONTAINER         := stm32_lab_builder
-ROOT_DIR          := /home/stm32_lab
-QUIET             := >/dev/null 2>&1
-LOCAL_UID         ?= $(shell id -u)
-LOCAL_GID         ?= $(shell id -g)
+DOCKER_IMG          := ghcr.io/code-mechanic/stm32_lab
+DOCKER_VERSION      := latest
+DOCKER_PATH         := $(DOCKER_IMG):$(DOCKER_VERSION)
+CONTAINER           := stm32_lab_builder
+ROOT_DIR            := /home/stm32_lab
+QUIET               := >/dev/null 2>&1
+LOCAL_UID           ?= $(shell id -u)
+LOCAL_GID           ?= $(shell id -g)
 
 # USB device passthrough (Linux only, optional)
-USB_FLAGS         := --privileged -v /dev/bus/usb:/dev/bus/usb
+USB_FLAGS           := --privileged -v /dev/bus/usb:/dev/bus/usb
 
-# GDB / OpenOCD ports for host debugging
-DEBUG_PORTS       := -p 1234:1234 -p 3333:3333 -p 4444:4444
+# GDB / OpenOCD ports for host debugging (override if another container already uses defaults)
+QEMU_PORT           ?= 1234
+OPENOCD_GDB_PORT    ?= 3333
+OPENOCD_TELNET_PORT ?= 4444
 
 # Run commands in the local docker container when on the host with Docker installed.
 # Inside the container (/.dockerenv exists) or when Docker is absent, run directly.

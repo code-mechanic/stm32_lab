@@ -21,9 +21,11 @@ reset: _docker_ensure
 	@$(DOCKER) st-flash reset
 
 gdb_server: _docker_ensure
-	@echo "Starting OpenOCD GDB server on port 3333..."
+	@echo "Starting OpenOCD GDB server on port $(OPENOCD_GDB_PORT) (telnet $(OPENOCD_TELNET_PORT))..."
 	@$(DOCKER) openocd -f $(OPENOCD_IF) -f $(OPENOCD_TARGET) \
-		-c "bindto 0.0.0.0"
+		-c "bindto 0.0.0.0" \
+		-c "gdb_port 3333" \
+		-c "telnet_port 4444"
 
 serial: _docker_ensure
 	@$(DOCKER) picocom -b $(BAUDRATE) $(SERIAL_PORT)
