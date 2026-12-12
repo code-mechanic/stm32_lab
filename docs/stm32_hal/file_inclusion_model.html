@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STM32 File Inclusion Model</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --hal-bg: #eef2ff;
+      --hal-border: #6366f1;
+      --ll-bg: rgba(14, 165, 233, 0.08);
+      --ll-border: #0284c7;
+      --app-bg: #ecfdf5;
+      --app-border: #10b981;
+      --dev-bg: #fff7ed;
+      --dev-border: #f97316;
+      --core-bg: #f5f3ff;
+      --core-border: #8b5cf6;
+      --badge-bg: #fef08a;
+      --badge-border: #ca8a04;
+      --badge-text: #713f12;
+      --arrow: #2563eb;
+      --ll-arrow: #0284c7;
+      --boot-arrow: #0d9488;
+      --c-icon: #2563eb;
+      --h-icon: #dc2626;
+      --s-icon: #059669;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    html.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-muted: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: #1e3a8a;
+      --hal-bg: rgba(99, 102, 241, 0.1);
+      --hal-border: #818cf8;
+      --ll-bg: rgba(56, 189, 248, 0.08);
+      --ll-border: #38bdf8;
+      --app-bg: rgba(16, 185, 129, 0.1);
+      --app-border: #34d399;
+      --dev-bg: rgba(249, 115, 22, 0.1);
+      --dev-border: #fb923c;
+      --core-bg: rgba(139, 92, 246, 0.1);
+      --core-border: #a78bfa;
+      --badge-bg: #422006;
+      --badge-border: #eab308;
+      --badge-text: #fef08a;
+      --arrow: #60a5fa;
+      --ll-arrow: #38bdf8;
+      --boot-arrow: #2dd4bf;
+      --c-icon: #60a5fa;
+      --h-icon: #f87171;
+      --s-icon: #34d399;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      margin: 0;
+      padding: 8px 12px;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 10px;
+    }
+
+    .sidebar {
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-header h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .section-label {
+      margin: 0 0 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .legend {
+      flex: 0 0 auto;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .legend-item.wide {
+      grid-column: 1 / -1;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex: 0 0 auto;
+      display: inline-block;
+    }
+
+    .line-swatch {
+      width: 18px;
+      height: 0;
+      border-top: 2px solid var(--arrow);
+      flex: 0 0 auto;
+      display: inline-block;
+    }
+
+    .line-swatch.dashed-cond {
+      border-top-style: dashed;
+      border-top-color: var(--arrow);
+    }
+
+    .line-swatch.dashed-boot {
+      border-top-style: dashed;
+      border-top-color: var(--boot-arrow);
+    }
+
+    .diagram-card {
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg.diagram {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .node {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .node rect.card {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 1.5;
+      rx: 8;
+      ry: 8;
+      transition: stroke 0.15s, stroke-width 0.15s;
+    }
+
+    .node:hover rect.card,
+    .node.selected rect.card {
+      stroke: var(--accent);
+      stroke-width: 2.5;
+    }
+
+    .diagram.has-selection .node.dimmed {
+      opacity: 0.22;
+    }
+
+    .diagram.has-selection .edge.dimmed {
+      opacity: 0.12;
+    }
+
+    .edge {
+      transition: opacity 0.15s ease;
+    }
+
+    .inspector {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .inspector h2 {
+      margin: 0;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .layer-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .inspector p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .inspector-meta {
+      margin-top: auto;
+      font-size: 11px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .inspector-meta code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .inspector-meta div + div {
+      margin-top: 5px;
+    }
+
+    @media (max-width: 900px) {
+      .container {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      .sidebar {
+        max-height: 36dvh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="diagram-card">
+      <svg id="diagram" class="diagram" viewBox="0 0 1284 904" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="STM32 end-to-end HAL and Low-Layer file inclusion model across Application, HAL/LL, CMSIS Device, and CMSIS Core layers">
+        <defs>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--arrow)" />
+          </marker>
+          <marker id="arrow-ll" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ll-arrow)" />
+          </marker>
+          <marker id="arrow-boot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--boot-arrow)" />
+          </marker>
+
+          <!-- Reusable Document Icons -->
+          <g id="icon-c">
+            <path d="M0,0 L20,0 L28,8 L28,36 L0,36 Z" fill="var(--surface-muted)" stroke="var(--border)" stroke-width="1.2"/>
+            <path d="M20,0 L20,8 L28,8" fill="none" stroke="var(--border)" stroke-width="1.2"/>
+            <text x="14" y="25" text-anchor="middle" font-size="14" font-weight="800" fill="var(--c-icon)" font-family="sans-serif">.c</text>
+          </g>
+          <g id="icon-h">
+            <path d="M0,0 L20,0 L28,8 L28,36 L0,36 Z" fill="var(--surface-muted)" stroke="var(--border)" stroke-width="1.2"/>
+            <path d="M20,0 L20,8 L28,8" fill="none" stroke="var(--border)" stroke-width="1.2"/>
+            <text x="14" y="25" text-anchor="middle" font-size="14" font-weight="800" fill="var(--h-icon)" font-family="sans-serif">.h</text>
+          </g>
+          <g id="icon-s">
+            <path d="M0,0 L20,0 L28,8 L28,36 L0,36 Z" fill="var(--surface-muted)" stroke="var(--border)" stroke-width="1.2"/>
+            <path d="M20,0 L20,8 L28,8" fill="none" stroke="var(--border)" stroke-width="1.2"/>
+            <text x="14" y="25" text-anchor="middle" font-size="14" font-weight="800" fill="var(--s-icon)" font-family="sans-serif">.s</text>
+          </g>
+        </defs>
+
+        <!-- ==================== LAYER BANDS ==================== -->
+        <!-- Layer 1: Application -->
+        <text x="28" y="110" text-anchor="middle" transform="rotate(-90 28 110)" font-size="11.5" font-weight="700" fill="var(--app-border)" letter-spacing="0.6">APPLICATION LAYER</text>
+        <rect x="58" y="14" width="1188" height="192" rx="12" fill="var(--app-bg)" stroke="var(--app-border)" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+        <!-- Layer 2: HAL / LL -->
+        <text x="28" y="377" text-anchor="middle" transform="rotate(-90 28 377)" font-size="11.5" font-weight="700" fill="var(--hal-border)" letter-spacing="0.6">STM32 HAL / LL DRIVER LAYER</text>
+        <rect x="58" y="222" width="1188" height="310" rx="12" fill="var(--hal-bg)" stroke="var(--hal-border)" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+        <!-- Inner LL sub-band inside Layer 2 -->
+        <rect x="566" y="418" width="672" height="106" rx="10" fill="var(--ll-bg)" stroke="var(--ll-border)" stroke-width="1.3" stroke-dasharray="5 3"/>
+        <text x="580" y="432" font-size="11" font-weight="700" fill="var(--ll-border)">LOW-LAYER (LL) SUB-PATH</text>
+
+        <!-- Layer 3: CMSIS Device -->
+        <text x="28" y="645" text-anchor="middle" transform="rotate(-90 28 645)" font-size="11.5" font-weight="700" fill="var(--dev-border)" letter-spacing="0.6">CMSIS DEVICE LAYER</text>
+        <rect x="58" y="550" width="1188" height="190" rx="12" fill="var(--dev-bg)" stroke="var(--dev-border)" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+        <!-- Layer 4: CMSIS Core -->
+        <text x="28" y="826" text-anchor="middle" transform="rotate(-90 28 826)" font-size="11.5" font-weight="700" fill="var(--core-border)" letter-spacing="0.6">CMSIS CORE LAYER</text>
+        <rect x="58" y="758" width="1188" height="136" rx="12" fill="var(--core-bg)" stroke="var(--core-border)" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+        <!-- ==================== EDGES ==================== -->
+        <!-- main.c, syscalls.c, stm32g4xx_it.c -> main.h (converging with junction dot at 320,120) -->
+        <path class="edge" data-flow="all hal ll mixed" data-from="syscalls_c" data-to="main_h" d="M 280 120 L 344 120" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+        <path class="edge" data-flow="all hal ll mixed" data-from="main_c" data-to="main_h" d="M 280 68 L 320 68 L 320 120" fill="none" stroke="var(--arrow)" stroke-width="2.2"/>
+        <circle class="edge" data-flow="all hal ll mixed" data-from="main_c" data-to="main_h" cx="320" cy="120" r="4.5" fill="var(--arrow)"/>
+        <path class="edge" data-flow="all hal ll mixed" data-from="it_c" data-to="main_h" d="M 280 172 L 320 172 L 320 120" fill="none" stroke="var(--arrow)" stroke-width="2.2"/>
+        <circle class="edge" data-flow="all hal ll mixed" data-from="it_c" data-to="main_h" cx="320" cy="120" r="4.5" fill="var(--arrow)"/>
+
+        <!-- hal_ppp.c -> stm32g4xx_hal.h -->
+        <path class="edge" data-flow="all hal mixed" data-from="hal_c" data-to="hal_h" d="M 290 293 L 344 293" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- hal_ppp_ex.c -> stm32g4xx_hal.h (merges onto hal_c -> hal_h line with junction dot at 325,293) -->
+        <path class="edge" data-flow="all hal mixed" data-from="hal_ex_c" data-to="hal_h" d="M 290 377 L 325 377 L 325 293" fill="none" stroke="var(--arrow)" stroke-width="2.2"/>
+        <circle class="edge" data-flow="all hal mixed" data-from="hal_ex_c" data-to="hal_h" cx="325" cy="293" r="4.5" fill="var(--arrow)"/>
+
+        <!-- stm32g4xx_hal_msp_template.c -> stm32g4xx_hal.h (merges onto hal_c -> hal_h line with junction dot at 325,293) -->
+        <path class="edge" data-flow="all hal mixed" data-from="hal_msp_tmpl_c" data-to="hal_h" d="M 300 463 L 325 463 L 325 293" fill="none" stroke="var(--arrow)" stroke-width="2.2"/>
+        <circle class="edge" data-flow="all hal mixed" data-from="hal_msp_tmpl_c" data-to="hal_h" cx="325" cy="293" r="4.5" fill="var(--arrow)"/>
+
+        <!-- main.h -> stm32g4xx_hal.h (merges onto hal_c -> hal_h line with junction dot at 325,293) -->
+        <path class="edge" data-flow="all hal mixed" data-from="main_h" data-to="hal_h" d="M 430 149 L 430 214 L 325 214 L 325 293" fill="none" stroke="var(--arrow)" stroke-width="2.2"/>
+        <circle class="edge" data-flow="all hal mixed" data-from="main_h" data-to="hal_h" cx="325" cy="293" r="4.5" fill="var(--arrow)"/>
+
+        <!-- stm32g4xx_hal.h -> stm32g4xx_hal_conf.h -->
+        <path class="edge" data-flow="all hal mixed" data-from="hal_h" data-to="hal_conf_h" d="M 536 293 L 572 293" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- main.h -> stm32g4xx_ll_ppp.h (jumps over hal_h -> hal_conf_h at 554,293) -->
+        <path class="edge" data-flow="all ll mixed" data-from="main_h" data-to="ll_ppp_h" d="M 518 149 L 518 214 L 554 214 L 554 286 A 7 7 0 0 1 554 300 L 554 490 L 572 490" fill="none" stroke="var(--ll-arrow)" stroke-width="2.2" marker-end="url(#arrow-ll)"/>
+
+        <!-- stm32g4xx_hal_conf.h -> stm32g4xx_hal_ppp.h -->
+        <path class="edge" data-flow="all hal mixed" data-from="hal_conf_h" data-to="hal_ppp_h" d="M 768 293 L 808 293" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- stm32g4xx_hal_ppp.h -> stm32g4xx_hal_ppp_ex.h -->
+        <path class="edge" data-flow="all hal mixed" data-from="hal_ppp_h" data-to="hal_ppp_ex_h" d="M 998 293 L 1040 293" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- stm32g4xx_hal_ppp.h -> stm32g4xx_hal_def.h -->
+        <path class="edge" data-flow="all hal mixed" data-from="hal_ppp_h" data-to="hal_def_h" d="M 906 322 L 906 342" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- stm32g4xx_hal_def.h -> stm32_hal_legacy.h -->
+        <path class="edge" data-flow="all hal mixed" data-from="hal_def_h" data-to="hal_legacy_h" d="M 998 377 L 1040 377" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- stm32g4xx_ll_ppp.c -> stm32g4xx_ll_ppp.h (conditional on -DUSE_FULL_LL_DRIVER) -->
+        <path class="edge" data-flow="all ll mixed" data-from="ll_c" data-to="ll_ppp_h" d="M 902 464 L 902 446 L 664 446 L 664 458" fill="none" stroke="var(--ll-arrow)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-ll)"/>
+        <rect class="edge" data-flow="all ll mixed" data-from="ll_c" data-to="ll_ppp_h" x="672" y="435" width="116" height="20" rx="4" fill="var(--badge-bg)" stroke="var(--badge-border)" stroke-width="1"/>
+        <text class="edge" data-flow="all ll mixed" data-from="ll_c" data-to="ll_ppp_h" x="730" y="449" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--badge-text)">-DUSE_FULL_LL_DRIVER</text>
+
+        <!-- stm32g4xx_ll_ppp.c -> stm32_assert.h (conditional on -DUSE_FULL_ASSERT) -->
+        <path class="edge" data-flow="all ll mixed" data-from="ll_c" data-to="ll_assert_h" d="M 986 490 L 1088 490" fill="none" stroke="var(--ll-arrow)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-ll)"/>
+        <rect class="edge" data-flow="all ll mixed" data-from="ll_c" data-to="ll_assert_h" x="989" y="479" width="100" height="20" rx="4" fill="var(--badge-bg)" stroke="var(--badge-border)" stroke-width="1"/>
+        <text class="edge" data-flow="all ll mixed" data-from="ll_c" data-to="ll_assert_h" x="1039" y="492.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--badge-text)">-DUSE_FULL_ASSERT</text>
+
+        <!-- stm32g4xx_ll_ppp.h -> stm32g4xx.h -->
+        <path class="edge" data-flow="all ll mixed" data-from="ll_ppp_h" data-to="stm32g4xx_h" d="M 650 516 L 650 590" fill="none" stroke="var(--ll-arrow)" stroke-width="2.2" marker-end="url(#arrow-ll)"/>
+
+        <!-- stm32g4xx_hal_def.h -> stm32g4xx.h (jumps over ll_c -> ll_ppp_h at 796,446; merges onto ll_ppp_h -> stm32g4xx.h with junction dot at 650,558) -->
+        <path class="edge" data-flow="all hal mixed" data-from="hal_def_h" data-to="stm32g4xx_h" d="M 814 377 L 796 377 L 796 439 A 7 7 0 0 1 796 453 L 796 558 L 650 558" fill="none" stroke="var(--arrow)" stroke-width="2.2"/>
+        <circle class="edge" data-flow="all hal mixed" data-from="hal_def_h" data-to="stm32g4xx_h" cx="650" cy="558" r="4.5" fill="var(--arrow)"/>
+
+        <!-- system_stm32g4xx.c -> stm32g4xx.h -->
+        <path class="edge" data-flow="all hal ll mixed" data-from="system_c" data-to="stm32g4xx_h" d="M 804 625 L 774 625" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- stm32g4xx.h -> stm32g4xx_hal.h (if USE_HAL_DRIVER) -->
+        <path class="edge" data-flow="all hal mixed" data-from="stm32g4xx_h" data-to="hal_h" d="M 578 612 L 430 612 L 430 328" fill="none" stroke="var(--arrow)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrow-blue)"/>
+        <rect class="edge" data-flow="all hal mixed" data-from="stm32g4xx_h" data-to="hal_h" x="372" y="468" width="116" height="22" rx="4" fill="var(--badge-bg)" stroke="var(--badge-border)" stroke-width="1"/>
+        <text class="edge" data-flow="all hal mixed" data-from="stm32g4xx_h" data-to="hal_h" x="430" y="483" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--badge-text)">-DUSE_HAL_DRIVER</text>
+
+        <!-- stm32g4xx.h -> stm32g474xx.h (conditional on -DSTM32G474xx) -->
+        <path class="edge" data-flow="all hal ll mixed" data-from="stm32g4xx_h" data-to="device_h" d="M 578 636 L 386 636" fill="none" stroke="var(--arrow)" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrow-blue)"/>
+        <rect class="edge" data-flow="all hal ll mixed" data-from="stm32g4xx_h" data-to="device_h" x="424" y="625" width="110" height="22" rx="4" fill="var(--badge-bg)" stroke="var(--badge-border)" stroke-width="1"/>
+        <text class="edge" data-flow="all hal ll mixed" data-from="stm32g4xx_h" data-to="device_h" x="479" y="640" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--badge-text)">-DSTM32G474xx</text>
+
+        <!-- stm32g474xx.h -> system_stm32g4xx.h -->
+        <path class="edge" data-flow="all hal ll mixed" data-from="device_h" data-to="system_h" d="M 297 674 L 297 702 L 404 702" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- stm32g474xx.h -> core_cm4.h -->
+        <path class="edge" data-flow="all hal ll mixed" data-from="device_h" data-to="core_cm4_h" d="M 234 674 L 234 804" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- core_cm4.h -> cmsis_version.h, armv7m_mpu.h, cmsis_compiler.h -->
+        <path class="edge" data-flow="all hal ll mixed" data-from="core_cm4_h" data-to="cmsis_ver_h" d="M 368 839 L 404 839 L 404 792 L 520 792 L 520 804" fill="none" stroke="var(--arrow)" stroke-width="2" marker-end="url(#arrow-blue)"/>
+        <path class="edge" data-flow="all hal ll mixed" data-from="core_cm4_h" data-to="mpu_h" d="M 368 839 L 404 839 L 404 792 L 738 792 L 738 804" fill="none" stroke="var(--arrow)" stroke-width="2" marker-end="url(#arrow-blue)"/>
+        <path class="edge" data-flow="all hal ll mixed" data-from="core_cm4_h" data-to="compiler_h" d="M 368 839 L 404 839 L 404 792 L 958 792 L 958 804" fill="none" stroke="var(--arrow)" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+        <!-- cmsis_compiler.h -> cmsis_gcc.h -->
+        <path class="edge" data-flow="all hal ll mixed" data-from="compiler_h" data-to="gcc_h" d="M 1046 839 L 1076 839" fill="none" stroke="var(--arrow)" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+        <!-- Startup Boot Flow: startup_stm32g474xx.s -> system_stm32g4xx.c -> main() -->
+        <path class="edge" data-flow="all hal ll mixed" data-from="startup_s" data-to="system_c" d="M 1046 625 L 990 625" fill="none" stroke="var(--boot-arrow)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrow-boot)"/>
+        <text x="1018" y="613" text-anchor="middle" font-size="10" font-weight="600" fill="var(--boot-arrow)">bl SystemInit</text>
+
+        <path class="edge" data-flow="all hal ll mixed" data-from="startup_s" data-to="boot_box" d="M 1234 625 L 1264 625 L 1264 120 L 1238 120" fill="none" stroke="var(--boot-arrow)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrow-boot)"/>
+        <path class="edge" data-flow="all hal ll mixed" data-from="boot_box" data-to="main_c" d="M 1118 79 L 1118 34 L 185 34 L 185 42" fill="none" stroke="var(--boot-arrow)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-boot)"/>
+        <text x="682" y="28" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--boot-arrow)">bl main()</text>
+
+        <!-- ==================== NODES ==================== -->
+        <!-- LAYER 1 -->
+        <g class="node" data-flow="all hal ll mixed" data-id="main_c" transform="translate(90, 46)">
+          <rect class="card" width="190" height="44"/>
+          <use href="#icon-c" x="10" y="4"/>
+          <text x="48" y="27" font-size="13" font-weight="700" fill="var(--text)">main.c</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="syscalls_c" transform="translate(90, 98)">
+          <rect class="card" width="190" height="44"/>
+          <use href="#icon-c" x="10" y="4"/>
+          <text x="48" y="27" font-size="13" font-weight="700" fill="var(--text)">syscalls.c</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="it_c" transform="translate(90, 150)">
+          <rect class="card" width="190" height="44"/>
+          <use href="#icon-c" x="10" y="4"/>
+          <text x="48" y="27" font-size="12.5" font-weight="700" fill="var(--text)">stm32g4xx_it.c</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="main_h" transform="translate(350, 91)">
+          <rect class="card" width="186" height="58"/>
+          <use href="#icon-h" x="12" y="11"/>
+          <text x="50" y="34" font-size="13" font-weight="700" fill="var(--text)">main.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="boot_box" transform="translate(1006, 79)">
+          <rect class="card" width="226" height="82"/>
+          <text x="14" y="22" font-size="12" font-weight="700" fill="var(--boot-arrow)">Reset &amp; Startup Sequence</text>
+          <text x="14" y="40" font-size="11" fill="var(--text-muted)">1. SP = _estack, PC = Reset_Handler</text>
+          <text x="14" y="56" font-size="11" fill="var(--text-muted)">2. bl SystemInit() (.data / .bss init)</text>
+          <text x="14" y="72" font-size="11" fill="var(--text-muted)">3. bl __libc_init_array → bl main()</text>
+        </g>
+
+        <!-- LAYER 2: HAL TRACK -->
+        <g class="node" data-flow="all hal mixed" data-id="hal_c" transform="translate(90, 264)">
+          <rect class="card" width="200" height="58"/>
+          <use href="#icon-c" x="12" y="11"/>
+          <text x="50" y="34" font-size="13" font-weight="700" fill="var(--text)">stm32g4xx_hal_ppp.c</text>
+        </g>
+
+        <g class="node" data-flow="all hal mixed" data-id="hal_ex_c" transform="translate(90, 348)">
+          <rect class="card" width="200" height="58"/>
+          <use href="#icon-c" x="12" y="11"/>
+          <text x="48" y="34" font-size="12" font-weight="700" fill="var(--text)">stm32g4xx_hal_ppp_ex.c</text>
+        </g>
+
+        <g class="node" data-flow="all hal mixed" data-id="hal_msp_tmpl_c" transform="translate(90, 434)">
+          <rect class="card" width="210" height="58"/>
+          <use href="#icon-c" x="8" y="11"/>
+          <text x="41" y="34" font-size="10.5" font-weight="700" fill="var(--text)">stm32g4xx_hal_msp_template.c</text>
+          <rect x="24" y="61" width="162" height="17" rx="4" fill="var(--app-bg)" stroke="var(--app-border)" stroke-width="1"/>
+          <text x="105" y="73" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--app-border)">Move to application layer</text>
+        </g>
+
+        <g class="node" data-flow="all hal mixed" data-id="hal_h" transform="translate(350, 264)">
+          <rect class="card" width="186" height="58"/>
+          <use href="#icon-h" x="12" y="11"/>
+          <text x="50" y="34" font-size="13" font-weight="700" fill="var(--text)">stm32g4xx_hal.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal mixed" data-id="hal_conf_h" transform="translate(578, 264)">
+          <rect class="card" width="190" height="58"/>
+          <use href="#icon-h" x="12" y="11"/>
+          <text x="50" y="34" font-size="12.5" font-weight="700" fill="var(--text)">stm32g4xx_hal_conf.h</text>
+          <rect x="14" y="-21" width="162" height="17" rx="4" fill="var(--app-bg)" stroke="var(--app-border)" stroke-width="1"/>
+          <text x="95" y="-9" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--app-border)">Move to application layer</text>
+        </g>
+
+        <g class="node" data-flow="all hal mixed" data-id="hal_ppp_h" transform="translate(814, 264)">
+          <rect class="card" width="184" height="58"/>
+          <use href="#icon-h" x="12" y="11"/>
+          <text x="50" y="34" font-size="12.5" font-weight="700" fill="var(--text)">stm32g4xx_hal_ppp.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal mixed" data-id="hal_ppp_ex_h" transform="translate(1046, 264)">
+          <rect class="card" width="188" height="58"/>
+          <use href="#icon-h" x="10" y="11"/>
+          <text x="44" y="34" font-size="11.5" font-weight="700" fill="var(--text)">stm32g4xx_hal_ppp_ex.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal mixed" data-id="hal_def_h" transform="translate(814, 348)">
+          <rect class="card" width="184" height="58"/>
+          <use href="#icon-h" x="12" y="11"/>
+          <text x="50" y="34" font-size="12.5" font-weight="700" fill="var(--text)">stm32g4xx_hal_def.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal mixed" data-id="hal_legacy_h" transform="translate(1046, 348)">
+          <rect class="card" width="188" height="58"/>
+          <use href="#icon-h" x="10" y="11"/>
+          <text x="44" y="34" font-size="12.5" font-weight="700" fill="var(--text)">stm32_hal_legacy.h</text>
+        </g>
+
+        <!-- LAYER 2: LL TRACK -->
+        <g class="node" data-flow="all ll mixed" data-id="ll_ppp_h" transform="translate(578, 464)">
+          <rect class="card" width="192" height="52"/>
+          <use href="#icon-h" x="10" y="8"/>
+          <text x="44" y="31" font-size="12.5" font-weight="700" fill="var(--text)">stm32g4xx_ll_ppp.h</text>
+        </g>
+
+        <g class="node" data-flow="all ll mixed" data-id="ll_c" transform="translate(818, 464)">
+          <rect class="card" width="168" height="52"/>
+          <use href="#icon-c" x="8" y="8"/>
+          <text x="40" y="31" font-size="11.5" font-weight="700" fill="var(--text)">stm32g4xx_ll_ppp.c</text>
+        </g>
+
+        <g class="node" data-flow="all ll mixed" data-id="ll_assert_h" transform="translate(1094, 464)">
+          <rect class="card" width="140" height="52"/>
+          <use href="#icon-h" x="8" y="8"/>
+          <text x="42" y="31" font-size="11.5" font-weight="700" fill="var(--text)">stm32_assert.h</text>
+        </g>
+
+        <!-- LAYER 3 -->
+        <g class="node" data-flow="all hal ll mixed" data-id="device_h" transform="translate(90, 576)">
+          <rect x="0" y="0" width="210" height="72" rx="8" fill="var(--surface-muted)" stroke="var(--border)" stroke-width="1.2"/>
+          <rect x="14" y="10" width="210" height="72" rx="8" fill="var(--surface-muted)" stroke="var(--border)" stroke-width="1.2"/>
+          <rect class="card" x="28" y="20" width="262" height="76"/>
+          <use href="#icon-h" x="40" y="40"/>
+          <text x="78" y="44" font-size="13" font-weight="700" fill="var(--text)">stm32g474xx.h</text>
+          <text x="78" y="62" font-size="11" fill="var(--text-muted)">stm32g431xx.h, stm32g473xx.h,</text>
+          <text x="78" y="77" font-size="11" fill="var(--text-muted)">stm32g484xx.h, stm32gbk1cb.h...</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="stm32g4xx_h" transform="translate(578, 596)">
+          <rect class="card" width="190" height="58"/>
+          <use href="#icon-h" x="12" y="11"/>
+          <text x="50" y="34" font-size="13" font-weight="700" fill="var(--text)">stm32g4xx.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="system_h" transform="translate(410, 676)">
+          <rect class="card" width="186" height="52"/>
+          <use href="#icon-h" x="10" y="8"/>
+          <text x="46" y="31" font-size="12.5" font-weight="700" fill="var(--text)">system_stm32g4xx.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="system_c" transform="translate(804, 596)">
+          <rect class="card" width="180" height="58"/>
+          <use href="#icon-c" x="10" y="11"/>
+          <text x="44" y="34" font-size="12.5" font-weight="700" fill="var(--text)">system_stm32g4xx.c</text>
+          <rect x="9" y="61" width="162" height="17" rx="4" fill="var(--app-bg)" stroke="var(--app-border)" stroke-width="1"/>
+          <text x="90" y="73" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--app-border)">Move to application layer</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="startup_s" transform="translate(1046, 596)">
+          <rect class="card" width="188" height="58"/>
+          <use href="#icon-s" x="10" y="11"/>
+          <text x="44" y="34" font-size="12" font-weight="700" fill="var(--text)">startup_stm32g474xx.s</text>
+          <rect x="13" y="61" width="162" height="17" rx="4" fill="var(--app-bg)" stroke="var(--app-border)" stroke-width="1"/>
+          <text x="94" y="73" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--app-border)">Move to application layer</text>
+        </g>
+
+        <!-- LAYER 4 -->
+        <g class="node" data-flow="all hal ll mixed" data-id="core_cm4_h" transform="translate(118, 810)">
+          <rect class="card" width="250" height="58"/>
+          <use href="#icon-h" x="12" y="11"/>
+          <text x="50" y="34" font-size="13" font-weight="700" fill="var(--text)">core_cm4.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="cmsis_ver_h" transform="translate(432, 810)">
+          <rect class="card" width="176" height="58"/>
+          <use href="#icon-h" x="12" y="11"/>
+          <text x="50" y="34" font-size="13" font-weight="700" fill="var(--text)">cmsis_version.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="mpu_h" transform="translate(638, 810)">
+          <rect class="card" width="200" height="58"/>
+          <use href="#icon-h" x="10" y="11"/>
+          <text x="44" y="34" font-size="12" font-weight="700" fill="var(--text)">m-profile/armv7m_mpu.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="compiler_h" transform="translate(868, 810)">
+          <rect class="card" width="178" height="58"/>
+          <use href="#icon-h" x="12" y="11"/>
+          <text x="50" y="34" font-size="12.5" font-weight="700" fill="var(--text)">cmsis_compiler.h</text>
+        </g>
+
+        <g class="node" data-flow="all hal ll mixed" data-id="gcc_h" transform="translate(1080, 810)">
+          <rect class="card" width="152" height="58"/>
+          <use href="#icon-h" x="10" y="11"/>
+          <text x="44" y="34" font-size="13" font-weight="700" fill="var(--text)">cmsis_gcc.h</text>
+        </g>
+      </svg>
+    </div>
+
+    <aside class="sidebar">
+      <div class="panel sidebar-header">
+        <h1>STM32 File Inclusion Model</h1>
+        <button class="btn" id="themeBtn" type="button" style="flex: 0 0 auto;">Theme</button>
+      </div>
+
+      <div class="panel">
+        <div class="section-label">Filter</div>
+        <div class="controls">
+          <button class="btn active" data-mode="all" type="button">Show All</button>
+          <button class="btn" data-mode="hal" type="button">HAL Flow</button>
+          <button class="btn" data-mode="ll" type="button">LL Standalone</button>
+          <button class="btn" data-mode="mixed" type="button">Mixed HAL + LL</button>
+        </div>
+      </div>
+
+      <div class="panel legend">
+        <div class="section-label">Legend</div>
+        <div class="legend-grid">
+          <span class="legend-item"><span class="swatch" style="background: var(--app-border);"></span> Application</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--hal-border);"></span> HAL Path</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--ll-border);"></span> LL Path</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--dev-border);"></span> CMSIS Device</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--core-border);"></span> CMSIS Core</span>
+          <span class="legend-item"><span class="line-swatch"></span> Direct <code>#include</code></span>
+          <span class="legend-item wide"><span class="line-swatch dashed-cond"></span> Conditional <code>#include</code> (<code>#ifdef</code>)</span>
+          <span class="legend-item wide"><span class="line-swatch dashed-boot"></span> Startup call flow (<code>bl SystemInit / main</code>)</span>
+        </div>
+      </div>
+
+      <div class="panel inspector" id="inspector">
+        <div class="section-label">Description</div>
+        <h2>
+          <span id="inspTitle">Click any file or filter</span>
+          <span class="layer-pill" id="inspLayer">Overview</span>
+        </h2>
+        <p id="inspDesc">
+          Use the filter buttons above to compare HAL, LL Standalone, and Mixed HAL + LL, or click any box in the diagram to trace its inclusion chain.
+        </p>
+        <div class="inspector-meta">
+          <div><strong>Location:</strong> <code id="inspPath">third_party/ + application/hello_world/</code></div>
+          <div><strong>Key Directives:</strong> <code id="inspDirectives">#include "stm32g4xx_hal.h" / "stm32g4xx_ll_ppp.h"</code></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const NODES = {
+      main_c: {
+        title: "main.c",
+        layer: "Application Layer",
+        path: "application/hello_world/Src/main.c",
+        directives: '#include "main.h"',
+        desc: "Application entry point: calls HAL_Init(), SystemClock_Config(), MX_GPIO_Init(), MX_USART2_UART_Init(), and runs the main loop."
+      },
+      syscalls_c: {
+        title: "syscalls.c",
+        layer: "Application Layer",
+        path: "application/hello_world/Src/syscalls.c",
+        directives: '#include "main.h"',
+        desc: "Newlib-nano syscall retargeting stubs (_write, _read, _close, _fstat, _isatty, _lseek) redirecting printf() stdout/stderr to HAL_UART_Transmit()."
+      },
+      it_c: {
+        title: "stm32g4xx_it.c",
+        layer: "Application Layer",
+        path: "application/hello_world/Src/stm32g4xx_it.c",
+        directives: '#include "main.h" & #include "stm32g4xx_it.h"',
+        desc: "Overrides weak startup vector aliases with Cortex-M4 fault handlers, SysTick_Handler() (calling HAL_IncTick()), and peripheral/DMA IRQ handlers."
+      },
+      main_h: {
+        title: "main.h",
+        layer: "Application Layer",
+        path: "application/hello_world/Inc/main.h",
+        directives: '#include "stm32g4xx_hal.h"  // and/or  #include "stm32g4xx_ll_ppp.h"',
+        desc: "Central application header. Includes stm32g4xx_hal.h in HAL/Mixed mode, or directly includes stm32g4xx_ll_<ppp>.h (and optional stm32_assert.h) in LL Standalone mode."
+      },
+      boot_box: {
+        title: "Reset & Startup Sequence",
+        layer: "Boot Flow (HAL & LL)",
+        path: "startup_stm32g474xx.s -> system_stm32g4xx.c -> main.c",
+        directives: "bl SystemInit -> bl __libc_init_array -> bl main",
+        desc: "Shared by both HAL and LL applications: Reset_Handler sets SP, calls SystemInit(), copies .data to SRAM, zeroes .bss, runs constructors, and enters main()."
+      },
+      hal_c: {
+        title: "stm32g4xx_hal_ppp.c",
+        layer: "HAL Driver Layer",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Src/stm32g4xx_hal_*.c",
+        directives: '#include "stm32g4xx_hal.h"',
+        desc: "HAL peripheral driver implementations. Active only for modules enabled in stm32g4xx_hal_conf.h; can be omitted in LL Standalone mode."
+      },
+      hal_ex_c: {
+        title: "stm32g4xx_hal_ppp_ex.c",
+        layer: "HAL Driver Layer",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Src/stm32g4xx_hal_*_ex.c",
+        directives: '#include "stm32g4xx_hal.h"',
+        desc: "Extension HAL driver source files providing family-specific and part-number-specific APIs (HAL_PPPEx_*) or strong overrides for generic weak HAL functions."
+      },
+      hal_msp_tmpl_c: {
+        title: "stm32g4xx_hal_msp_template.c",
+        layer: "HAL Driver Layer -> Move to Application",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Src/stm32g4xx_hal_msp_template.c",
+        directives: '#include "stm32g4xx_hal.h" (copy & rename to stm32g4xx_hal_msp.c)',
+        desc: "Template MSP callback file from HAL Driver Src/. Copied into the application folder as stm32g4xx_hal_msp.c to implement HAL_MspInit() and HAL_PPP_MspInit()/DeInit()."
+      },
+      hal_h: {
+        title: "stm32g4xx_hal.h",
+        layer: "HAL Driver Layer",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Inc/stm32g4xx_hal.h",
+        directives: '#include "stm32g4xx_hal_conf.h"',
+        desc: "Top-level HAL umbrella header. Immediately pulls in the application's stm32g4xx_hal_conf.h to select enabled HAL modules."
+      },
+      hal_conf_h: {
+        title: "stm32g4xx_hal_conf.h",
+        layer: "HAL Config (Per-App)",
+        path: "application/hello_world/Inc/stm32g4xx_hal_conf.h",
+        directives: "#define HAL_UART_MODULE_ENABLED -> #include stm32g4xx_hal_uart.h",
+        desc: "Per-application HAL configuration copied from stm32g4xx_hal_conf_template.h. Configures HAL_<PPP>_MODULE_ENABLED, HSE/HSI values, caches, and USE_FULL_ASSERT. Not used by LL."
+      },
+      hal_ppp_h: {
+        title: "stm32g4xx_hal_ppp.h",
+        layer: "HAL Driver Layer",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Inc/stm32g4xx_hal_<ppp>.h",
+        directives: '#include "stm32g4xx_hal_def.h" & #include "stm32g4xx_hal_<ppp>_ex.h"',
+        desc: "HAL peripheral public header defining PPP_HandleTypeDef, PPP_InitTypeDef, and generic HAL_PPP_* APIs."
+      },
+      hal_ppp_ex_h: {
+        title: "stm32g4xx_hal_ppp_ex.h",
+        layer: "HAL Driver Layer",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Inc/stm32g4xx_hal_<ppp>_ex.h",
+        directives: "Included by stm32g4xx_hal_<ppp>.h",
+        desc: "Family-specific and part-number-specific extension APIs (HAL_PPPEx_*) and structures."
+      },
+      hal_def_h: {
+        title: "stm32g4xx_hal_def.h",
+        layer: "HAL Driver Layer",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Inc/stm32g4xx_hal_def.h",
+        directives: '#include "stm32g4xx.h" & #include "Legacy/stm32_hal_legacy.h"',
+        desc: "Shared HAL resources (HAL_StatusTypeDef, HAL_LockTypeDef, HAL_MAX_DELAY, __HAL_LINKDMA). Bridges HAL down into CMSIS Device via stm32g4xx.h."
+      },
+      hal_legacy_h: {
+        title: "Legacy/stm32_hal_legacy.h",
+        layer: "HAL Driver Layer",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Inc/Legacy/stm32_hal_legacy.h",
+        directives: "Included by stm32g4xx_hal_def.h",
+        desc: "Backward-compatibility macro aliases for older STM32 HAL symbol names."
+      },
+      ll_ppp_h: {
+        title: "stm32g4xx_ll_ppp.h (+ bus / cortex / system / utils)",
+        layer: "Low-Layer (LL) Driver",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Inc/stm32g4xx_ll_*.h",
+        directives: '#include "stm32g4xx.h"  (no conf.h)',
+        desc: "Lightweight __STATIC_INLINE register-level APIs with zero handle/state RAM overhead. Included directly by application headers and bridges straight to stm32g4xx.h."
+      },
+      ll_c: {
+        title: "stm32g4xx_ll_ppp.c (+ stm32g4xx_ll_utils.c)",
+        layer: "Low-Layer (LL) Driver",
+        path: "third_party/stm32g4/stm32g4xx_hal_driver/Src/stm32g4xx_ll_*.c",
+        directives: "#if defined(USE_FULL_LL_DRIVER) -> LL_PPP_Init / StructInit / DeInit",
+        desc: "Provides optional struct-based LL_PPP_Init(), LL_PPP_StructInit(), and LL_PPP_DeInit() guarded by -DUSE_FULL_LL_DRIVER (ll_utils.c is always enabled for LL_mDelay/clock utils)."
+      },
+      ll_assert_h: {
+        title: "stm32_assert.h (LL Standalone)",
+        layer: "Low-Layer (LL) Driver",
+        path: "application/<app>/Inc/stm32_assert.h (from stm32_assert_template.h)",
+        directives: "#ifdef USE_FULL_ASSERT -> assert_param(expr)",
+        desc: "Used only in LL Standalone mode when runtime parameter checking is desired without HAL (note: inline LL functions do not call assert_param)."
+      },
+      stm32g4xx_h: {
+        title: "stm32g4xx.h",
+        layer: "CMSIS Device Layer",
+        path: "third_party/stm32g4/cmsis_device_g4/Include/stm32g4xx.h",
+        directives: "#if defined(STM32G474xx) -> stm32g474xx.h; #ifdef USE_HAL_DRIVER -> stm32g4xx_hal.h",
+        desc: "Common entry point for both HAL and LL layers. Selects the device header via -DSTM32G474xx and conditionally includes stm32g4xx_hal.h when -DUSE_HAL_DRIVER is defined."
+      },
+      device_h: {
+        title: "stm32g474xx.h (Device Headers)",
+        layer: "CMSIS Device Layer",
+        path: "third_party/stm32g4/cmsis_device_g4/Include/stm32g474xx.h",
+        directives: '#include "core_cm4.h" & #include "system_stm32g4xx.h"',
+        desc: "Silicon-specific peripheral register structures, base addresses, bit masks, and IRQn_Type enum. Bridges down to CMSIS Core via core_cm4.h."
+      },
+      system_h: {
+        title: "system_stm32g4xx.h",
+        layer: "CMSIS Device Layer",
+        path: "third_party/stm32g4/cmsis_device_g4/Include/system_stm32g4xx.h",
+        directives: "extern uint32_t SystemCoreClock; void SystemInit(void);",
+        desc: "Declares SystemCoreClock and CMSIS system initialization/update prototypes."
+      },
+      system_c: {
+        title: "system_stm32g4xx.c",
+        layer: "CMSIS Device Layer",
+        path: "third_party/stm32g4/cmsis_device_g4/Source/Templates/system_stm32g4xx.c",
+        directives: '#include "stm32g4xx.h"',
+        desc: "Required by both HAL and LL apps. Implements SystemInit() (enables FPU, resets RCC to HSI 16 MHz, configures VTOR) and SystemCoreClockUpdate()."
+      },
+      startup_s: {
+        title: "startup_stm32g474xx.s",
+        layer: "CMSIS Device Layer",
+        path: "third_party/stm32g4/cmsis_device_g4/Source/Templates/gcc/startup_stm32g474xx.s",
+        directives: ".section .isr_vector / Reset_Handler",
+        desc: "Required by both HAL and LL apps. Defines g_pfnVectors, Reset_Handler, SRAM .data/.bss init, and weak Default_Handler aliases."
+      },
+      core_cm4_h: {
+        title: "core_cm4.h",
+        layer: "CMSIS Core Layer",
+        path: "third_party/cmsis_core/CMSIS/Core/Include/core_cm4.h",
+        directives: '#include "cmsis_version.h", "cmsis_compiler.h", "m-profile/armv7m_mpu.h"',
+        desc: "ARM Cortex-M4 core peripheral access layer (NVIC, SysTick, SCB, FPU, ITM, DWT)."
+      },
+      cmsis_ver_h: {
+        title: "cmsis_version.h",
+        layer: "CMSIS Core Layer",
+        path: "third_party/cmsis_core/CMSIS/Core/Include/cmsis_version.h",
+        directives: "#define __CM_CMSIS_VERSION_MAIN / _SUB",
+        desc: "Defines CMSIS Core version constants."
+      },
+      mpu_h: {
+        title: "m-profile/armv7m_mpu.h",
+        layer: "CMSIS Core Layer",
+        path: "third_party/cmsis_core/CMSIS/Core/Include/m-profile/armv7m_mpu.h",
+        directives: "Included by core_cm4.h",
+        desc: "ARMv7-M Memory Protection Unit (MPU) register definitions and helpers."
+      },
+      compiler_h: {
+        title: "cmsis_compiler.h",
+        layer: "CMSIS Core Layer",
+        path: "third_party/cmsis_core/CMSIS/Core/Include/cmsis_compiler.h",
+        directives: '#if defined(__GNUC__) -> #include "cmsis_gcc.h"',
+        desc: "Compiler abstraction selecting GCC, ArmClang, Clang, or IAR intrinsic headers."
+      },
+      gcc_h: {
+        title: "cmsis_gcc.h",
+        layer: "CMSIS Core Layer",
+        path: "third_party/cmsis_core/CMSIS/Core/Include/cmsis_gcc.h",
+        directives: "__STATIC_INLINE __enable_irq(), __disable_irq(), __NOP(), __WFI()",
+        desc: "GNU ARM (arm-none-eabi-gcc) inline assembly wrappers and compiler attributes."
+      }
+    };
+
+    const MODE_INFO = {
+      all: {
+        title: "Complete HAL & Low-Layer (LL) Inclusion Model",
+        layer: "All Modes",
+        path: "third_party/ + application/hello_world/",
+        directives: '#include "stm32g4xx_hal.h" / "stm32g4xx_ll_ppp.h"',
+        desc: "Shows both HAL and LL paths sharing CMSIS Device and CMSIS Core. Click any node to trace its dependencies or pick a mode filter above."
+      },
+      hal: {
+        title: "HAL-Only Inclusion Flow (UM2570 Section 3)",
+        layer: "HAL Mode",
+        path: "application -> stm32g4xx_hal.h -> stm32g4xx_hal_conf.h -> stm32g4xx.h -> core_cm4.h",
+        directives: '-DUSE_HAL_DRIVER -DSTM32G474xx | #include "stm32g4xx_hal.h"',
+        desc: "User code includes only stm32g4xx_hal.h (via main.h). stm32g4xx_hal_conf.h enables the requested HAL modules, and stm32g4xx_hal_def.h bridges down to stm32g4xx.h and CMSIS Core."
+      },
+      ll: {
+        title: "LL Standalone Inclusion Flow (UM2570 Sections 4 & 5.1)",
+        layer: "LL Standalone Mode",
+        path: "application -> stm32g4xx_ll_ppp.h -> stm32g4xx.h -> core_cm4.h",
+        directives: '-DSTM32G474xx [-DUSE_FULL_LL_DRIVER] | #include "stm32g4xx_ll_ppp.h"',
+        desc: "No stm32g4xx_hal_conf.h or HAL driver sources are needed. Application code includes stm32g4xx_ll_<ppp>.h directly, which includes stm32g4xx.h. CMSIS Device, startup_stm32g474xx.s, and system_stm32g4xx.c are still required."
+      },
+      mixed: {
+        title: "Mixed HAL + LL Cohabitation Flow (UM2570 Section 5.2)",
+        layer: "Mixed HAL + LL Mode",
+        path: "application -> hal.h + ll_ppp.h -> stm32g4xx.h -> core_cm4.h",
+        directives: '-DUSE_HAL_DRIVER -DSTM32G474xx [-DUSE_FULL_LL_DRIVER]',
+        desc: "Both HAL and LL headers are included side-by-side: safe across different peripheral instances and without restriction on handle-less HAL peripherals (RCC, HAL, FLASH, GPIO). Avoid modifying handle-mirrored registers on the same active HAL instance."
+      }
+    };
+
+    const diagram = document.getElementById("diagram");
+    const nodeEls = Array.from(document.querySelectorAll(".node"));
+    const edgeEls = Array.from(document.querySelectorAll(".edge"));
+    const modeBtns = Array.from(document.querySelectorAll(".btn[data-mode]"));
+    const inspTitle = document.getElementById("inspTitle");
+    const inspLayer = document.getElementById("inspLayer");
+    const inspDesc = document.getElementById("inspDesc");
+    const inspPath = document.getElementById("inspPath");
+    const inspDirectives = document.getElementById("inspDirectives");
+
+    const adjForward = {};
+    const adjReverse = {};
+    edgeEls.forEach((edge) => {
+      const from = edge.dataset.from;
+      const to = edge.dataset.to;
+      (adjForward[from] = adjForward[from] || []).push(to);
+      (adjReverse[to] = adjReverse[to] || []).push(from);
+    });
+
+    function collectReachable(start, graph) {
+      const visited = new Set([start]);
+      const queue = [start];
+      while (queue.length) {
+        const cur = queue.shift();
+        for (const nxt of graph[cur] || []) {
+          if (!visited.has(nxt)) {
+            visited.add(nxt);
+            queue.push(nxt);
+          }
+        }
+      }
+      return visited;
+    }
+
+    function setInspector(info) {
+      inspTitle.textContent = info.title;
+      inspLayer.textContent = info.layer;
+      inspDesc.textContent = info.desc;
+      inspPath.textContent = info.path;
+      inspDirectives.textContent = info.directives;
+    }
+
+    function applyMode(mode) {
+      modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      nodeEls.forEach((el) => el.classList.remove("selected"));
+
+      if (mode === "all") {
+        diagram.classList.remove("has-selection");
+        nodeEls.forEach((el) => el.classList.remove("dimmed"));
+        edgeEls.forEach((el) => el.classList.remove("dimmed"));
+      } else {
+        diagram.classList.add("has-selection");
+        nodeEls.forEach((el) => {
+          const flows = (el.dataset.flow || "").split(/\s+/);
+          el.classList.toggle("dimmed", !flows.includes(mode));
+        });
+        edgeEls.forEach((el) => {
+          const flows = (el.dataset.flow || "").split(/\s+/);
+          el.classList.toggle("dimmed", !flows.includes(mode));
+        });
+      }
+      setInspector(MODE_INFO[mode] || MODE_INFO.all);
+    }
+
+    function selectNode(id) {
+      if (!id || !NODES[id]) {
+        applyMode("all");
+        return;
+      }
+
+      modeBtns.forEach((b) => b.classList.remove("active"));
+      const down = collectReachable(id, adjForward);
+      const up = collectReachable(id, adjReverse);
+      const active = new Set([...down, ...up]);
+
+      diagram.classList.add("has-selection");
+      nodeEls.forEach((el) => {
+        const nid = el.dataset.id;
+        el.classList.toggle("selected", nid === id);
+        el.classList.toggle("dimmed", !active.has(nid));
+      });
+      edgeEls.forEach((el) => {
+        const keep = active.has(el.dataset.from) && active.has(el.dataset.to);
+        el.classList.toggle("dimmed", !keep);
+      });
+
+      setInspector(NODES[id]);
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => applyMode(btn.dataset.mode));
+    });
+
+    nodeEls.forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = el.dataset.id;
+        if (el.classList.contains("selected")) {
+          applyMode("all");
+        } else {
+          selectNode(id);
+        }
+      });
+    });
+
+    diagram.addEventListener("click", () => applyMode("all"));
+
+    const themeBtn = document.getElementById("themeBtn");
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      document.documentElement.classList.add("dark");
+    }
+    themeBtn.addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+    });
+  </script>
+</body>
+</html>

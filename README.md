@@ -10,8 +10,7 @@ stm32_lab/
 │   └── hello_world/        # Initial STM32G474RE UART + LED Blink hello world
 ├── cmake/                  # Toolchain files, MCU modules, HAL integration, linker scripts
 │   ├── linker/             # GNU ld linker scripts per MCU
-│   ├── stm32g4_hal.cmake   # STM32G4 HAL & CMSIS CMake library helper
-│   ├── stm32g474re.cmake   # STM32G474RE MCU configuration & helpers
+│   ├── stm32.cmake         # Generic STM32 MCU, HAL/CMSIS, linker & post-build CMake module
 │   └── toolchain_stm32g474re_arm.cmake
 ├── docker/                 # Containerized toolchain, OpenOCD, st-link, QEMU environment
 ├── make/                   # Modular Make targets (build.mk, flash.mk)
