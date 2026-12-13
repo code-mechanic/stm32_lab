@@ -12,8 +12,9 @@ stm32_lab/
 │   ├── linker/             # GNU ld linker scripts per MCU
 │   ├── stm32.cmake         # Generic STM32 MCU, HAL/CMSIS, linker & post-build CMake module
 │   └── toolchain_stm32g474re_arm.cmake
-├── docker/                 # Containerized toolchain, OpenOCD, st-link, QEMU environment
-├── make/                   # Modular Make targets (build.mk, flash.mk)
+├── docker/                 # Containerized build toolchain (CMake, Ninja, ARM GCC)
+├── library/                # Reusable freestanding modules (e.g. library/log)
+├── make/                   # Modular Make targets (build.mk in Docker, flash.mk on host)
 ├── third_party/            # Git submodules (CMSIS core, CMSIS device, HAL drivers)
 ├── CMakeLists.txt          # Top-level CMake entry point
 └── Makefile                # Top-level Make entry point
@@ -25,19 +26,25 @@ stm32_lab/
 git submodule update --init --recursive
 ```
 
-## Quick Start (Docker Workflow)
+## Quick Start (Build in Docker, Flash/Serial on Host)
 
 ```bash
-# 1. Build and start the container
+# 1. Build and start the build container
 make docker_build
 make docker_start
 
-# 2. Build Hello World for STM32G474RE
+# 2. Build Hello World inside Docker
 make build
 
-# 3. Flash and open serial monitor (115200 8N1)
-make flash
-make serial
+# 3. Flash, reset, or open serial monitor on the host machine
+make stflash    # or: make flash
+make serial     # 115200 8N1 on /dev/ttyACM0
+```
+
+Host tools required for flashing/serial (`make/flash.mk`):
+
+```bash
+sudo apt install stlink-tools openocd picocom
 ```
 
 Override defaults when adding new applications or MCUs:

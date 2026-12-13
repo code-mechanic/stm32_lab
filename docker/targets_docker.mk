@@ -12,25 +12,13 @@ docker_pull:
 	@echo "Pulling Docker image $(DOCKER_PATH)..."
 	@docker image pull $(DOCKER_PATH)
 
-# Start the Docker container (with USB passthrough & available debug ports)
+# Start the build-only Docker container
 .PHONY: docker_start
 docker_start:
 	@docker inspect $(CONTAINER)$(QUIET) && { echo "Stopping existing container..."; docker stop $(CONTAINER)$(QUIET); docker rm $(CONTAINER)$(QUIET); } || true
-	@echo "Starting container $(CONTAINER)..."
-	@PORT_FLAGS=""; \
-	for spec in "$(QEMU_PORT):1234" "$(OPENOCD_GDB_PORT):3333" "$(OPENOCD_TELNET_PORT):4444"; do \
-		hp="$${spec%%:*}"; cp="$${spec##*:}"; \
-		if ss -tln 2>/dev/null | grep -qE "[:.]$$hp[[:space:]]"; then \
-			echo "Warning: host port $$hp is already allocated; skipping -p $$hp:$$cp" >&2; \
-		else \
-			PORT_FLAGS="$$PORT_FLAGS -p $$hp:$$cp"; \
-		fi; \
-	done; \
-	docker run -it -d --name $(CONTAINER) \
+	@echo "Starting build container $(CONTAINER)..."
+	@docker run -it -d --name $(CONTAINER) \
 		--restart=unless-stopped \
-		--add-host=host.docker.internal:host-gateway \
-		$$PORT_FLAGS \
-		$$( [ -d /dev/bus/usb ] && echo "$(USB_FLAGS)" ) \
 		-v $(CURDIR):$(ROOT_DIR) \
 		-w $(ROOT_DIR) $(DOCKER_PATH)
 	@echo "Container $(CONTAINER) is running."
