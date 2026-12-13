@@ -1,11 +1,15 @@
-#ifndef STM32G4xx_HAL_CONF_H
-#define STM32G4xx_HAL_CONF_H
+#ifndef STM32G4XX_HAL_CONF_H
+#define STM32G4XX_HAL_CONF_H
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* ########################## Module Selection ############################## */
+// +--------------------------------------------------------------------------+
+// |                         Public Definitions and Macros                    |
+// +--------------------------------------------------------------------------+
+
+/* Module Selection */
 #define HAL_MODULE_ENABLED
 #define HAL_CORTEX_MODULE_ENABLED
 #define HAL_DMA_MODULE_ENABLED
@@ -16,7 +20,7 @@ extern "C" {
 #define HAL_RCC_MODULE_ENABLED
 #define HAL_UART_MODULE_ENABLED
 
-/* ########################## Register Callbacks selection ################## */
+/* Register Callbacks Selection */
 #define USE_HAL_ADC_REGISTER_CALLBACKS        0U
 #define USE_HAL_COMP_REGISTER_CALLBACKS       0U
 #define USE_HAL_CORDIC_REGISTER_CALLBACKS     0U
@@ -47,7 +51,7 @@ extern "C" {
 #define USE_HAL_USART_REGISTER_CALLBACKS      0U
 #define USE_HAL_WWDG_REGISTER_CALLBACKS       0U
 
-/* ########################## Oscillator Values adaptation ################## */
+/* Oscillator Values Adaptation */
 #if !defined(HSE_VALUE)
 #define HSE_VALUE               (24000000UL)
 #endif
@@ -80,7 +84,7 @@ extern "C" {
 #define EXTERNAL_CLOCK_VALUE    (48000UL)
 #endif
 
-/* ########################### System Configuration ######################### */
+/* System Configuration */
 #define VDD_VALUE               (3300UL)
 #define TICK_INT_PRIORITY       (0x0FUL)
 #define USE_RTOS                0U
@@ -88,10 +92,20 @@ extern "C" {
 #define INSTRUCTION_CACHE_ENABLE 1U
 #define DATA_CACHE_ENABLE       1U
 
-/* ########################## Assert Selection ############################## */
+/* Assert Selection */
 /* #define USE_FULL_ASSERT       1U */
 
-/* ########################## Includes ###################################### */
+#ifdef USE_FULL_ASSERT
+#define assert_param(expr) ((expr) ? (void)0U : assert_failed((uint8_t *)__FILE__, __LINE__))
+#else
+#define assert_param(expr) ((void)0U)
+#endif
+
+// +--------------------------------------------------------------------------+
+// |                                  Includes                                |
+// +--------------------------------------------------------------------------+
+/* Note: HAL module headers depend on HAL_*_MODULE_ENABLED macros above. */
+
 #ifdef HAL_RCC_MODULE_ENABLED
 #include "stm32g4xx_hal_rcc.h"
 #endif
@@ -124,15 +138,32 @@ extern "C" {
 #include "stm32g4xx_hal_uart.h"
 #endif
 
+// +--------------------------------------------------------------------------+
+// |                             Public Typedef enums                         |
+// +--------------------------------------------------------------------------+
+
+// +--------------------------------------------------------------------------+
+// |                            Public Typedef structs                        |
+// +--------------------------------------------------------------------------+
+
+// +--------------------------------------------------------------------------+
+// |                             Externed variables                           |
+// +--------------------------------------------------------------------------+
+
+// +--------------------------------------------------------------------------+
+// |                            Public Inline Functions                       |
+// +--------------------------------------------------------------------------+
+
+// +--------------------------------------------------------------------------+
+// |                          Public Functions Prototypes                     |
+// +--------------------------------------------------------------------------+
+
 #ifdef USE_FULL_ASSERT
-#define assert_param(expr) ((expr) ? (void)0U : assert_failed((uint8_t *)__FILE__, __LINE__))
 void assert_failed(uint8_t *file, uint32_t line);
-#else
-#define assert_param(expr) ((void)0U)
 #endif
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* STM32G4xx_HAL_CONF_H */
+#endif // STM32G4XX_HAL_CONF_H

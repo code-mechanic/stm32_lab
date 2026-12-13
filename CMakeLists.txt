@@ -22,6 +22,13 @@ if(NOT EXISTS "${STM32_CMAKE_FILE}")
 endif()
 include("${STM32_CMAKE_FILE}")
 
+# Validate and build shared project libraries under library/log/
+set(LIB_LOG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/library/log")
+if(NOT EXISTS "${LIB_LOG_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "Shared log library module not found at ${LIB_LOG_DIR}/CMakeLists.txt")
+endif()
+add_subdirectory("${LIB_LOG_DIR}")
+
 # Validate that the selected application provides a CMakeLists.txt entry point
 set(APP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/application/${APP}")
 if(NOT EXISTS "${APP_DIR}/CMakeLists.txt")

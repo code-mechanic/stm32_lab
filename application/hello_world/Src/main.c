@@ -1,35 +1,86 @@
+// +--------------------------------------------------------------------------+
+// |                                  Includes                                |
+// +--------------------------------------------------------------------------+
+
 #include "main.h"
-#include <stdio.h>
+#include "log.h"
+
+// +--------------------------------------------------------------------------+
+// |                             Externed variables                           |
+// +--------------------------------------------------------------------------+
+
+// +--------------------------------------------------------------------------+
+// |                          Private Definitions and Macros                  |
+// +--------------------------------------------------------------------------+
+
+// +--------------------------------------------------------------------------+
+// |                             Private Typedef enums                        |
+// +--------------------------------------------------------------------------+
+
+// +--------------------------------------------------------------------------+
+// |                             Private Typedef structs                      |
+// +--------------------------------------------------------------------------+
+
+// +--------------------------------------------------------------------------+
+// |                          Private Variable Declarations                   |
+// +--------------------------------------------------------------------------+
+
+// +--------------------------------------------------------------------------+
+// |                          Global Variable Declarations                    |
+// +--------------------------------------------------------------------------+
 
 UART_HandleTypeDef huart2;
+
+// +--------------------------------------------------------------------------+
+// |                          Private Functions Prototypes                    |
+// +--------------------------------------------------------------------------+
 
 static void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
+static void uart_log_write(const uint8_t *data, uint16_t len);
+
+// +--------------------------------------------------------------------------+
+// |                          Public Functions Definitions                    |
+// +--------------------------------------------------------------------------+
 
 int main(void)
 {
+    uint32_t counter = 0U;
+
     HAL_Init();
     SystemClock_Config();
 
     MX_GPIO_Init();
     MX_USART2_UART_Init();
 
-    printf("\r\n========================================\r\n");
-    printf("  STM32 Lab - Hello World (STM32G474RE)\r\n");
-    printf("  SYSCLK: %lu Hz\r\n", SystemCoreClock);
-    printf("========================================\r\n");
+    log_init(uart_log_write, HAL_GetTick);
+    log_set_level(LOG_LEVEL_DEBUG);
 
-    uint32_t counter = 0;
+    log_raw("\r\n========================================\r\n");
+    LOG_I("MAIN", "STM32 Lab - Hello World (STM32G474RE)");
+    LOG_U32(LOG_LEVEL_INFO, "CLK", "SYSCLK Hz = ", SystemCoreClock);
+    log_raw("========================================\r\n");
+
     while (1)
     {
         HAL_GPIO_TogglePin(LD2_GPIO_PORT, LD2_PIN);
-        printf("Hello, World! count=%lu tick=%lu ms\r\n",
-               (unsigned long)counter++,
-               (unsigned long)HAL_GetTick());
+        LOG_U32(LOG_LEVEL_INFO, "MAIN", "Hello, World! count = ", counter++);
         HAL_Delay(500);
     }
 }
+
+void Error_Handler(void)
+{
+    __disable_irq();
+    while (1)
+    {
+    }
+}
+
+// +--------------------------------------------------------------------------+
+// |                          Private Functions Definitions                   |
+// +--------------------------------------------------------------------------+
 
 /**
  * @brief System Clock Configuration (HSI 16 MHz -> PLL -> 170 MHz SYSCLK)
@@ -102,10 +153,11 @@ static void MX_USART2_UART_Init(void)
     }
 }
 
-void Error_Handler(void)
+// +--------------------------------------------------------------------------+
+// |                           Private Callback Handlers                      |
+// +--------------------------------------------------------------------------+
+
+static void uart_log_write(const uint8_t *data, uint16_t len)
 {
-    __disable_irq();
-    while (1)
-    {
-    }
+    (void)HAL_UART_Transmit(&huart2, data, len, HAL_MAX_DELAY);
 }
