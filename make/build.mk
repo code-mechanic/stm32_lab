@@ -6,10 +6,11 @@ TOOLCHAIN_PATH ?= /usr
 GENERATOR      ?= Ninja
 
 TOOLCHAIN_FILE := cmake/toolchain_$(MCU)_$(TOOLCHAIN).cmake
+APP_NAME       := $(notdir $(APP))
 BUILD_DIR      := build/$(MCU)/$(APP)/$(BUILD_TYPE)
-ELF_FILE       := $(BUILD_DIR)/application/$(APP)/$(APP).elf
-BIN_FILE       := $(BUILD_DIR)/application/$(APP)/$(APP).bin
-HEX_FILE       := $(BUILD_DIR)/application/$(APP)/$(APP).hex
+ELF_FILE       := $(BUILD_DIR)/application/$(APP)/$(APP_NAME).elf
+BIN_FILE       := $(BUILD_DIR)/application/$(APP)/$(APP_NAME).bin
+HEX_FILE       := $(BUILD_DIR)/application/$(APP)/$(APP_NAME).hex
 
 .PHONY: configure build rebuild clean distclean size
 

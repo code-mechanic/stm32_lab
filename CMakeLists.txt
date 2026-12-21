@@ -6,8 +6,10 @@ cmake_minimum_required(VERSION 3.20)
 set(MCU "stm32g474re" CACHE STRING "Target STM32 part name (e.g. stm32g474re, stm32f407vg)")
 set(APP "hello_world" CACHE STRING "Application directory name under application/<app>")
 
-# Declare the project name and enable C, C++, and Assembly toolchains
-project(stm32_lab_${APP} LANGUAGES C CXX ASM)
+# Declare the project name (sanitize nested APP paths like cryptography/aes-cbc)
+# and enable C, C++, and Assembly toolchains
+string(REPLACE "/" "_" APP_PROJECT_NAME "${APP}")
+project(stm32_lab_${APP_PROJECT_NAME} LANGUAGES C CXX ASM)
 
 # Enforce C99 and C++17 language standards without silent fallback
 set(CMAKE_C_STANDARD 99)
