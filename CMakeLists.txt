@@ -37,6 +37,12 @@ if(NOT EXISTS "${LIB_CRYPTO_DIR}/CMakeLists.txt")
 endif()
 add_subdirectory("${LIB_CRYPTO_DIR}")
 
+set(LIB_BMS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/library/bms")
+if(NOT EXISTS "${LIB_BMS_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "Shared BMS library module not found at ${LIB_BMS_DIR}/CMakeLists.txt")
+endif()
+add_subdirectory("${LIB_BMS_DIR}")
+
 # Validate that the selected application provides a CMakeLists.txt entry point
 set(APP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/application/${APP}")
 if(NOT EXISTS "${APP_DIR}/CMakeLists.txt")
