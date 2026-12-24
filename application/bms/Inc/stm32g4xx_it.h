@@ -90,6 +90,9 @@ void PendSV_Handler(void);
 /** @brief Handles System Tick timer (1 ms HAL timebase via HAL_IncTick()). */
 void SysTick_Handler(void);
 
+/** @brief Handles external interrupt lines 15..10 (BQ76925 ALERT on PB10). */
+void EXTI15_10_IRQHandler(void);
+
 #ifdef __cplusplus
 }
 #endif

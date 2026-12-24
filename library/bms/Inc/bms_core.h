@@ -15,6 +15,9 @@ extern "C" {
 // +--------------------------------------------------------------------------+
 
 #include "bms_afe_if.h"
+#include "bms_balance.h"
+#include "bms_protect.h"
+#include "bms_soc.h"
 
 // +--------------------------------------------------------------------------+
 // |                            Public Typedef structs                        |
@@ -29,6 +32,9 @@ typedef struct
     const bms_afe_if_t *p_afe;       /**< Bound AFE backend interface */
     bms_meas_t          last_meas;   /**< Most recent raw measurement snapshot */
     bms_telemetry_t     telemetry;   /**< Most recent derived telemetry snapshot */
+    bms_protect_t       protect;     /**< Protection FSM and debounce timers */
+    bms_balance_t       balance;     /**< Passive cell balancing state */
+    bms_soc_t           soc;         /**< SoC estimator state */
     bool                initialized; /**< True after bms_core_init() succeeds */
 } bms_core_t;
 
@@ -37,7 +43,7 @@ typedef struct
 // +--------------------------------------------------------------------------+
 
 /**
- * @brief Initialize BMS core context and underlying AFE backend.
+ * @brief Initialize BMS core context, sub-modules, and AFE backend.
  *
  * Power FETs are forced OFF (fail-safe default) during initialization.
  *
@@ -51,13 +57,20 @@ bms_status_t bms_core_init(bms_core_t *p_core,
                            const bms_afe_if_t *p_afe);
 
 /**
- * @brief Execute one periodic BMS monitoring/control cycle.
+ * @brief Execute one periodic BMS monitoring, protection, balancing, and SoC step.
  *
  * @param p_core Initialized BMS context.
  * @param dt_ms  Elapsed time in milliseconds since previous step.
  * @return BMS_OK on success, error code on AFE/parameter failure.
  */
 bms_status_t bms_core_step(bms_core_t *p_core, uint32_t dt_ms);
+
+/**
+ * @brief Clear latched hardware faults (e.g., short-circuit) after recovery.
+ *
+ * @param p_core Initialized BMS context.
+ */
+void bms_core_clear_latched_faults(bms_core_t *p_core);
 
 /**
  * @brief Read-only accessor for the latest derived pack telemetry.

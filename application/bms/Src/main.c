@@ -5,6 +5,7 @@
 #include "main.h"
 #include "bms_config.h"
 #include "bms_core.h"
+#include "bsp_gpio.h"
 #include "log.h"
 
 // +--------------------------------------------------------------------------+
@@ -28,13 +29,22 @@ static const bms_config_t s_bms_app_cfg =
     .cell_uv_trip_mv      = BMS_CFG_CELL_UV_TRIP_MV,
     .cell_uv_recover_mv   = BMS_CFG_CELL_UV_RECOVER_MV,
     .chg_oc_trip_ma       = BMS_CFG_CHG_OC_TRIP_MA,
+    .chg_oc_recover_ma    = BMS_CFG_CHG_OC_RECOVER_MA,
     .dsg_oc_trip_ma       = BMS_CFG_DSG_OC_TRIP_MA,
+    .dsg_oc_recover_ma    = BMS_CFG_DSG_OC_RECOVER_MA,
+    .volt_debounce_ms     = BMS_CFG_VOLT_DEBOUNCE_MS,
+    .curr_debounce_ms     = BMS_CFG_CURR_DEBOUNCE_MS,
+    .temp_debounce_ms     = BMS_CFG_TEMP_DEBOUNCE_MS,
     .chg_ot_trip_deci_c   = BMS_CFG_CHG_OT_TRIP_DECI_C,
     .dsg_ot_trip_deci_c   = BMS_CFG_DSG_OT_TRIP_DECI_C,
     .chg_ut_trip_deci_c   = BMS_CFG_CHG_UT_TRIP_DECI_C,
     .dsg_ut_trip_deci_c   = BMS_CFG_DSG_UT_TRIP_DECI_C,
+    .temp_hyst_deci_c     = BMS_CFG_TEMP_HYST_DECI_C,
     .balance_start_mv     = BMS_CFG_BALANCE_START_MV,
-    .balance_delta_mv     = BMS_CFG_BALANCE_DELTA_MV
+    .balance_delta_mv     = BMS_CFG_BALANCE_DELTA_MV,
+    .balance_max_dsg_ma   = BMS_CFG_BALANCE_MAX_DSG_MA,
+    .balance_phase_ms     = BMS_CFG_BALANCE_PHASE_MS,
+    .soc_zero_deadband_ma = BMS_CFG_SOC_ZERO_DEADBAND_MA
 };
 
 // +--------------------------------------------------------------------------+
@@ -62,13 +72,14 @@ int main(void)
     bms_app_system_clock_config();
 
     bms_app_gpio_init();
+    bsp_gpio_init();
     bms_app_usart2_init();
 
     log_init(bms_app_uart_log_write, HAL_GetTick);
     log_set_level(LOG_LEVEL_DEBUG);
 
     log_raw("\r\n========================================\r\n");
-    LOG_I("BMS", "STM32 Lab - 4S1P LiFePO4 3.2Ah BMS (SW1)");
+    LOG_I("BMS", "STM32 Lab - 4S1P LiFePO4 3.2Ah BMS (SW4)");
     LOG_U32(LOG_LEVEL_INFO, "CLK", "SYSCLK Hz = ", SystemCoreClock);
     LOG_I("BMS", (BMS_CFG_USE_MOCK_AFE != 0U) ? "AFE backend: MOCK" : "AFE backend: BQ76925");
     log_raw("========================================\r\n");
@@ -139,8 +150,13 @@ static void bms_app_log_telemetry(const bms_telemetry_t *p_tel)
         LOG_U32(LOG_LEVEL_INFO, "BMS", "pack_mv = ", p_tel->pack_mv);
         LOG_U32(LOG_LEVEL_INFO, "BMS", "cell_min_mv = ", (uint32_t)p_tel->cell_min_mv);
         LOG_U32(LOG_LEVEL_INFO, "BMS", "cell_max_mv = ", (uint32_t)p_tel->cell_max_mv);
+        LOG_U32(LOG_LEVEL_INFO, "BMS", "cell_delta_mv = ", (uint32_t)p_tel->cell_delta_mv);
         LOG_I32(LOG_LEVEL_INFO, "BMS", "current_ma = ", p_tel->current_ma);
         LOG_I32(LOG_LEVEL_INFO, "BMS", "temp_deci_c = ", (int32_t)p_tel->temp_deci_c);
+        LOG_U32(LOG_LEVEL_INFO, "BMS", "soc_deci_pct = ", (uint32_t)p_tel->soc_deci_pct);
+        LOG_HEX32(LOG_LEVEL_INFO, "BMS", "bal_mask = ", (uint32_t)p_tel->balance_mask);
+        LOG_U32(LOG_LEVEL_INFO, "BMS", "chg_fet = ", (p_tel->chg_fet_on != false) ? 1U : 0U);
+        LOG_U32(LOG_LEVEL_INFO, "BMS", "dsg_fet = ", (p_tel->dsg_fet_on != false) ? 1U : 0U);
         LOG_HEX32(LOG_LEVEL_INFO, "BMS", "faults = ", p_tel->fault_mask);
     }
 }

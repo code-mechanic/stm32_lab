@@ -155,9 +155,9 @@ stm32_lab/
 ### Software Track
 
 - [x] **SW1 — Scaffold & Logging:** Create `library/bms/` and `application/bms/` following `application/hello_world/`, link `lib_log` + `lib_bms`, verify `make build APP=bms MCU=stm32g474re`. _(Run `make stflash APP=bms` and `make serial` on Nucleo hardware to complete bench check.)_
-- [ ] **SW2 — HAL Peripheral Drivers:** Soft-timer scheduler (`TIM`, no blocking `HAL_Delay`), `I2C` (timeout + recovery + optional CRC-8), calibrated `ADC` (oversampling + settling time ≥ RC constant), `GPIO`/`EXTI` (`ALERT`, FET gates, LEDs), and `IWDG`.
+- [x] **SW2 — HAL Peripheral Drivers:** Enabled `ADC`, `I2C`, and `IWDG` in HAL config; added `bms_hw_pins.h` (NUCLEO-G474RE Arduino headers), `bsp_i2c` (100 kHz raw Tx/Rx + 9-clock bus recovery), `bsp_adc` (calibrated 12-bit + averaging + `247.5`-cycle settle), `bsp_gpio` (fail-safe FET outputs + `ALERT` `EXTI10` ISR), plus freestanding `bms_ntc` (`103AT-11` LUT incl. `RTB=90 Ω`) and `bms_crc` (CRC-8 poly `0x07`). Verified via host unit tests and ARM build.
 - [ ] **SW3 — AFE Interface & Drivers:** Implement `bms_afe_if`, `afe_mock.c`, and `drv_bq76925.c` (init, `VREF` gain/offset calibration, cell mux scan, current gain, open-wire check, OC threshold config).
-- [ ] **SW4 — Core BMS Logic (`library/bms`):** NTC Beta/LUT conversion, protection FSM (`INIT → NORMAL → WARN/FAULT → RECOVERY`), passive balancing, and OCV-init + Coulomb counting SoC.
+- [x] **SW4 — Core BMS Logic (`library/bms`):** Implemented `bms_protect` (OV/UV/OC/SC/OT/UT/open-wire with debounce, hysteresis & SC latch), `bms_balance` (BQ76925-safe odd/even non-adjacent balancing), and `bms_soc` (fixed-point LFP OCV lookup + `mA·ms` Coulomb counting + deadband/anchors). Verified via strict host unit tests (`-Wall -Wextra -Werror -Wconversion`) and ARM build. *(NTC Beta/LUT conversion connects in SW2/SW3 with ADC driver.)*
 - [ ] **SW5 — EV Extensions:** Structured UART telemetry (CSV/CLI), `FDCAN` broadcast, optional I²C EEPROM storage, and low-power `SLEEP`/wake-up.
 
 ### Integration & Validation

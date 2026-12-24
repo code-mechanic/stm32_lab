@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12V 4S1P LiFePO4 BMS — bms_config.h Signal Map</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+
+      --volt-bg: #eef2ff;
+      --volt-bd: #6366f1;
+      --volt-tx: #312e81;
+
+      --curr-bg: #fff7ed;
+      --curr-bd: #f97316;
+      --curr-tx: #7c2d12;
+
+      --temp-bg: #fef2f2;
+      --temp-bd: #ef4444;
+      --temp-tx: #7f1d1d;
+
+      --bal-bg: #f5f3ff;
+      --bal-bd: #8b5cf6;
+      --bal-tx: #4c1d95;
+
+      --soc-bg: #ecfdf5;
+      --soc-bd: #10b981;
+      --soc-tx: #064e3b;
+
+      --sys-bg: #f0f9ff;
+      --sys-bd: #0284c7;
+      --sys-tx: #0c4a6e;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+    .pill code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.12rem;
+    }
+    .card .subtitle {
+      margin: 0 0 14px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    /* Interactive domain tabs */
+    .domain-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .domain-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+    }
+    .domain-btn:hover { border-color: var(--accent); }
+    .domain-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* 5-column End-to-End Signal Flow */
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .flow-grid { grid-template-columns: 1fr; }
+    }
+    .flow-col {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 100%;
+    }
+    .flow-col-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+    .node {
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      font-size: 0.79rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.18s ease, box-shadow 0.15s ease;
+    }
+    .node:last-child { margin-bottom: 0; }
+    .node:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08); }
+    .node.dimmed { opacity: 0.24; }
+    .node.highlighted { box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.35), 0 4px 10px rgba(15, 23, 42, 0.08); }
+    .node strong { display: block; margin-bottom: 2px; font-size: 0.8rem; }
+    .node code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      background: rgba(255, 255, 255, 0.75);
+      padding: 1px 4px;
+      border-radius: 4px;
+      word-break: break-word;
+    }
+    .node.volt { background: var(--volt-bg); border-color: var(--volt-bd); color: var(--volt-tx); }
+    .node.curr { background: var(--curr-bg); border-color: var(--curr-bd); color: var(--curr-tx); }
+    .node.temp { background: var(--temp-bg); border-color: var(--temp-bd); color: var(--temp-tx); }
+    .node.bal  { background: var(--bal-bg);  border-color: var(--bal-bd);  color: var(--bal-tx); }
+    .node.soc  { background: var(--soc-bg);  border-color: var(--soc-bd);  color: var(--soc-tx); }
+    .node.sys  { background: var(--sys-bg);  border-color: var(--sys-bd);  color: var(--sys-tx); }
+
+    .detail-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+      font-size: 0.85rem;
+    }
+
+    /* Threshold SVG visualizers */
+    .viz-stack { display: grid; gap: 16px; }
+    .viz-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px 8px;
+      background: #fcfdff;
+    }
+    .viz-box h3 {
+      margin: 0 0 4px;
+      font-size: 0.92rem;
+    }
+    .viz-box p {
+      margin: 0 0 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    svg { width: 100%; height: auto; display: block; }
+
+    /* Interactive Shunt/SC Calculator */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .calc-input {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .calc-input label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .calc-input input[type="range"], .calc-input input[type="number"] {
+      width: 100%;
+    }
+    .calc-out {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+    }
+    .calc-out .val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin: 2px 0;
+    }
+    .ok-tag { color: #047857; font-weight: 700; }
+    .warn-tag { color: #b91c1c; font-weight: 700; }
+
+    /* Searchable macro table */
+    .table-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .search-input {
+      flex: 1 1 240px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      position: sticky;
+      top: 0;
+    }
+    td code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      color: #0f172a;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge.volt { background: var(--volt-bg); border-color: var(--volt-bd); color: var(--volt-tx); }
+    .badge.curr { background: var(--curr-bg); border-color: var(--curr-bd); color: var(--curr-tx); }
+    .badge.temp { background: var(--temp-bg); border-color: var(--temp-bd); color: var(--temp-tx); }
+    .badge.bal  { background: var(--bal-bg);  border-color: var(--bal-bd);  color: var(--bal-tx); }
+    .badge.soc  { background: var(--soc-bg);  border-color: var(--soc-bd);  color: var(--soc-tx); }
+    .badge.sys  { background: var(--sys-bg);  border-color: var(--sys-bd);  color: var(--sys-tx); }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>12V 4S1P LiFePO4 BMS — <code>bms_config.h</code> Signal Map</h1>
+      <p>Big-picture map connecting physical battery signals &rarr; TI BQ76925 AFE &rarr; STM32G474RE peripherals &rarr; <code>bms_config.h</code> macros (all 28) &rarr; <code>library/bms</code> logic &rarr; hardware actions.</p>
+      <div class="meta-pills">
+        <span class="pill">Pack: <code>4S1P LiFePO4 (12.8 V nom, 3.2 Ah)</code></span>
+        <span class="pill">AFE: <code>TI BQ76925 (REF_SEL=1, I_GAIN=1)</code></span>
+        <span class="pill">MCU: <code>STM32G474RE</code></span>
+        <span class="pill">Source: <code>application/bms/Inc/bms_config.h</code></span>
+      </div>
+    </header>
+
+    <!-- SECTION 1: INTERACTIVE END-TO-END SIGNAL FLOW -->
+    <section class="card">
+      <h2>1. End-to-End Signal Flow (Click Any Domain or Node)</h2>
+      <p class="subtitle">Select a signal domain to trace exactly how a physical measurement flows into firmware thresholds and back out to FETs, balancing, and telemetry.</p>
+
+      <div class="domain-bar" id="domainBar">
+        <button class="domain-btn active" data-domain="all">All Signals</button>
+        <button class="domain-btn" data-domain="volt">Cell Voltage (Over/Under-Voltage)</button>
+        <button class="domain-btn" data-domain="curr">Pack Current &amp; Short-Circuit</button>
+        <button class="domain-btn" data-domain="temp">Temperature (Over/Under-Temperature)</button>
+        <button class="domain-btn" data-domain="bal">Passive Balancing</button>
+        <button class="domain-btn" data-domain="soc">State of Charge &amp; Capacity</button>
+        <button class="domain-btn" data-domain="sys">Backend &amp; Timing</button>
+      </div>
+
+      <div class="flow-grid" id="flowGrid">
+        <!-- Col 1 -->
+        <div class="flow-col">
+          <div class="flow-col-title"><span>1. Battery Signal</span><span>Physical</span></div>
+          <div class="node volt" data-domain="volt"><strong>4 Series Cell Taps</strong><code>VC0..VC4 (10.0–14.6 V)</code></div>
+          <div class="node curr" data-domain="curr"><strong>Low-Side Pack Current</strong><code>10 m&Omega; 3 W Kelvin shunt</code></div>
+          <div class="node temp" data-domain="temp"><strong>Cell / Pack Heat</strong><code>103AT-11 NTC (B=3435)</code></div>
+          <div class="node bal"  data-domain="bal"><strong>Cell Spread (Imbalance)</strong><code>47 &Omega; bleed (&le; 38.8 mA)</code></div>
+          <div class="node soc"  data-domain="soc"><strong>Stored Charge</strong><code>3.2 Ah (40.96 Wh)</code></div>
+          <div class="node sys"  data-domain="sys"><strong>Timebase / HW Mode</strong><code>SysTick + Mock/Real</code></div>
+        </div>
+
+        <!-- Col 2 -->
+        <div class="flow-col">
+          <div class="flow-col-title"><span>2. BQ76925 &amp; MCU</span><span>Hardware</span></div>
+          <div class="node volt" data-domain="volt"><strong>VCOUT Mux + ADC</strong><code>1.5/3.0 V VREF, I2C sel</code></div>
+          <div class="node curr" data-domain="curr"><strong>VIOUT (8&times;) &amp; ALERT</strong><code>80 mV/A + 100 &mu;s COMP</code></div>
+          <div class="node temp" data-domain="temp"><strong>VTB Bias + ADC</strong><code>10 k&Omega; pull-up, RTB ~90 &Omega;</code></div>
+          <div class="node bal"  data-domain="bal"><strong>Internal BAL FETs</strong><code>BAL_CTL (non-adjacent)</code></div>
+          <div class="node soc"  data-domain="soc"><strong>VCOUT (init) + VIOUT</strong><code>Current &times; &Delta;t</code></div>
+          <div class="node sys"  data-domain="sys"><strong>bms_afe_if_t Vtable</strong><code>afe_mock / drv_bq76925</code></div>
+        </div>
+
+        <!-- Col 3 -->
+        <div class="flow-col">
+          <div class="flow-col-title"><span>3. bms_config.h</span><span>28 Macros</span></div>
+          <div class="node volt" data-domain="volt">
+            <strong>Voltage Thresholds</strong>
+            <code>SERIES_CELLS</code>, <code>CELL_OV_TRIP/RECOVER_MV</code>, <code>CELL_UV_TRIP/RECOVER_MV</code>, <code>VOLT_DEBOUNCE_MS</code>
+          </div>
+          <div class="node curr" data-domain="curr">
+            <strong>Current &amp; Short-Circuit Macros</strong>
+            <code>SHUNT_MOHM</code>, <code>SC_TRIP_MA</code>, <code>CHG/DSG_OC_TRIP/RECOVER_MA</code>, <code>CURR_DEBOUNCE_MS</code>
+          </div>
+          <div class="node temp" data-domain="temp">
+            <strong>Thermal Thresholds</strong>
+            <code>CHG/DSG_OT_TRIP_DECI_C</code>, <code>CHG/DSG_UT_TRIP_DECI_C</code>, <code>TEMP_HYST_DECI_C</code>, <code>TEMP_DEBOUNCE_MS</code>
+          </div>
+          <div class="node bal" data-domain="bal">
+            <strong>Balancing Rules</strong>
+            <code>BALANCE_START_MV</code>, <code>BALANCE_DELTA_MV</code>, <code>BALANCE_MAX_DSG_MA</code>, <code>BALANCE_PHASE_MS</code>
+          </div>
+          <div class="node soc" data-domain="soc">
+            <strong>State of Charge Parameters</strong>
+            <code>NOMINAL_CAPACITY_MAH</code>, <code>SOC_ZERO_DEADBAND_MA</code>
+          </div>
+          <div class="node sys" data-domain="sys">
+            <strong>Build &amp; Scheduler</strong>
+            <code>USE_MOCK_AFE</code>, <code>STEP_PERIOD_MS</code>, <code>LOG_PERIOD_MS</code>
+          </div>
+        </div>
+
+        <!-- Col 4 -->
+        <div class="flow-col">
+          <div class="flow-col-title"><span>4. library/bms</span><span>Core Logic</span></div>
+          <div class="node volt" data-domain="volt"><strong>bms_protect.c</strong><code>Over/Under-Voltage debounce + hysteresis</code></div>
+          <div class="node curr" data-domain="curr"><strong>bms_protect.c</strong><code>Over-Current debounce + Short-Circuit latch</code></div>
+          <div class="node temp" data-domain="temp"><strong>bms_ntc.c + bms_protect.c</strong><code>103AT LUT + Over/Under-Temp hysteresis</code></div>
+          <div class="node bal"  data-domain="bal"><strong>bms_balance.c</strong><code>Odd/even phase mask</code></div>
+          <div class="node soc"  data-domain="soc"><strong>bms_soc.c</strong><code>LiFePO4 OCV + int64 mA&middot;ms</code></div>
+          <div class="node sys"  data-domain="sys"><strong>bms_core.c + main.c</strong><code>100 ms step / 1 s log</code></div>
+        </div>
+
+        <!-- Col 5 -->
+        <div class="flow-col">
+          <div class="flow-col-title"><span>5. Output Action</span><span>Result</span></div>
+          <div class="node volt" data-domain="volt"><strong>Charge / Discharge FETs</strong><code>Over-Voltage&rarr;Charge OFF, Under-Voltage&rarr;Discharge OFF</code></div>
+          <div class="node curr" data-domain="curr"><strong>Charge / Discharge FETs</strong><code>Short-Circuit latches Discharge OFF</code></div>
+          <div class="node temp" data-domain="temp"><strong>Charge / Discharge FETs</strong><code>Over/Under-Temperature blocks FETs</code></div>
+          <div class="node bal"  data-domain="bal"><strong>Bleed High Cells</strong><code>set_balance_mask()</code></div>
+          <div class="node soc"  data-domain="soc"><strong>State of Charge % + Anchors</strong><code>Over-Voltage&rarr;100%, Under-Voltage&rarr;0%</code></div>
+          <div class="node sys"  data-domain="sys"><strong>UART Log + LD2</strong><code>115200 8N1 telemetry</code></div>
+        </div>
+      </div>
+
+      <div class="detail-banner" id="detailBanner">
+        Showing <strong>all 6 signal domains</strong>. Click any domain button above or any node to isolate its exact end-to-end path from battery physics to software action.
+      </div>
+    </section>
+
+    <!-- SECTION 2: THRESHOLD VISUALIZERS (SVG) -->
+    <section class="card">
+      <h2>2. Operating Windows &amp; Threshold Maps (Default 4S1P LiFePO4)</h2>
+      <p class="subtitle">Visualizing where each <code>bms_config.h</code> threshold sits relative to real cell voltage, pack current, and temperature ranges.</p>
+
+      <div class="viz-stack">
+        <!-- Voltage SVG -->
+        <div class="viz-box">
+          <h3>Cell Voltage Window (<code>2.30 V</code> &rarr; <code>3.80 V</code> per cell)</h3>
+          <p>Hysteresis bands prevent FET chatter. Balancing only runs in the upper knee (<code>&ge; 3.40 V</code>), never on the flat LFP mid-SoC plateau.</p>
+          <svg viewBox="0 0 960 124" aria-label="Cell voltage thresholds">
+            <!-- Range: 2300 to 3800 mV (span 1500) -> x = 40 + (mv - 2300) / 1500 * 880 -->
+            <rect x="40" y="36" width="117.3" height="28" rx="4" fill="#fee2e2" stroke="#ef4444" />
+            <rect x="157.3" y="36" width="176" height="28" fill="#fef3c7" stroke="#f59e0b" />
+            <rect x="333.3" y="36" width="352" height="28" fill="#dcfce7" stroke="#10b981" />
+            <rect x="685.3" y="36" width="29.3" height="28" fill="#ede9fe" stroke="#8b5cf6" />
+            <rect x="714.6" y="36" width="117.3" height="28" fill="#fef3c7" stroke="#f59e0b" />
+            <rect x="832" y="36" width="88" height="28" rx="4" fill="#fee2e2" stroke="#ef4444" />
+
+            <!-- Labels inside bars -->
+            <text x="98" y="54" text-anchor="middle" font-size="10.2" font-weight="700" fill="#991b1b">Under-Voltage</text>
+            <text x="245" y="54" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">Under-Voltage Hysteresis</text>
+            <text x="509" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Normal (LiFePO4 flat plateau ~3.20–3.35 V)</text>
+            <text x="773" y="54" text-anchor="middle" font-size="8.5" font-weight="700" fill="#92400e">Over-Voltage Hyst.</text>
+            <text x="876" y="54" text-anchor="middle" font-size="9.6" font-weight="700" fill="#991b1b">Over-Voltage</text>
+
+            <!-- Top event labels (single row y=22) -->
+            <text x="157.3" y="22" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">Under-Voltage Trip</text>
+            <text x="333.3" y="22" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">Under-Voltage Recover</text>
+            <text x="676" y="22" text-anchor="end" font-size="10" font-weight="700" fill="#5b21b6">Balance Start</text>
+            <text x="721" y="22" text-anchor="start" font-size="9.8" font-weight="700" fill="#92400e">Over-Voltage Recover</text>
+            <text x="854" y="22" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">Over-Voltage Trip</text>
+
+            <!-- Marker vertical lines -->
+            <line x1="157.3" y1="28" x2="157.3" y2="82" stroke="#b91c1c" stroke-width="2" />
+            <line x1="333.3" y1="28" x2="333.3" y2="82" stroke="#b45309" stroke-width="2" />
+            <line x1="685.3" y1="28" x2="685.3" y2="82" stroke="#6d28d9" stroke-width="2" />
+            <line x1="714.6" y1="28" x2="714.6" y2="82" stroke="#b45309" stroke-width="2" />
+            <line x1="832" y1="28" x2="832" y2="82" stroke="#b91c1c" stroke-width="2" />
+
+            <!-- Shared horizontal unit scale axis (y=76) -->
+            <line x1="40" y1="76" x2="920" y2="76" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="40" y1="70" x2="40" y2="82" stroke="#64748b" stroke-width="1.5" />
+            <line x1="920" y1="70" x2="920" y2="82" stroke="#64748b" stroke-width="1.5" />
+
+            <!-- ALL unit values on ONE horizontal line (y=96) -->
+            <text x="40" y="96" text-anchor="start" font-size="10" fill="#64748b">2.30 V</text>
+            <text x="157.3" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">2.50 V</text>
+            <text x="333.3" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">2.80 V</text>
+            <text x="681" y="96" text-anchor="end" font-size="10" font-weight="700" fill="#5b21b6">3.40 V</text>
+            <text x="719" y="96" text-anchor="start" font-size="10" font-weight="700" fill="#92400e">3.45 V</text>
+            <text x="832" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">3.65 V</text>
+            <text x="920" y="96" text-anchor="end" font-size="10" fill="#64748b">3.80 V</text>
+
+            <!-- Secondary notes row (y=111) -->
+            <text x="157.3" y="111" text-anchor="middle" font-size="9" fill="#475569">0% State of Charge anchor</text>
+            <text x="664" y="111" text-anchor="middle" font-size="9" fill="#475569">delta &ge; 25 mV</text>
+            <text x="832" y="111" text-anchor="middle" font-size="9" fill="#475569">100% State of Charge anchor</text>
+          </svg>
+        </div>
+
+        <!-- Current SVG -->
+        <div class="viz-box">
+          <h3>Bidirectional Pack Current Window (<code>-15 A</code> Discharge &larr; <code>0 A</code> &rarr; <code>+6.5 A</code> Charge)</h3>
+          <p>Mapped to <code>10 m&Omega;</code> shunt + BQ76925 <code>I_GAIN = 1 (8&times;)</code>. Discharge headroom extends to <code>-18.75 A</code>; charge headroom extends to <code>+6.25 A</code>.</p>
+          <svg viewBox="0 0 960 124" aria-label="Pack current thresholds">
+            <!-- Range: -15 A to +6.5 A (span 21.5 A) -> x = 40 + (I + 15) / 21.5 * 880 -->
+            <rect x="40" y="36" width="102.3" height="28" rx="4" fill="#fee2e2" stroke="#dc2626" />
+            <rect x="142.3" y="36" width="184.2" height="28" fill="#ffedd5" stroke="#ea580c" />
+            <rect x="326.5" y="36" width="122.8" height="28" fill="#fef3c7" stroke="#f59e0b" />
+            <rect x="449.3" y="36" width="286.5" height="28" fill="#dcfce7" stroke="#10b981" />
+            <rect x="735.8" y="36" width="40.9" height="28" fill="#fef3c7" stroke="#f59e0b" />
+            <rect x="776.7" y="36" width="143.3" height="28" rx="4" fill="#fee2e2" stroke="#dc2626" />
+
+            <!-- Zero line (x=654) -->
+            <rect x="652" y="34" width="4" height="32" fill="#0f172a" />
+
+            <!-- Bar labels -->
+            <text x="91" y="54" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991b1b">Short-Circuit</text>
+            <text x="234" y="54" text-anchor="middle" font-size="9.8" font-weight="700" fill="#9a3412">Discharge Over-Current</text>
+            <text x="388" y="54" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">Hysteresis</text>
+            <text x="592" y="54" text-anchor="middle" font-size="10.2" font-weight="700" fill="#065f46">Normal (&minus;5 A to +2 A)</text>
+            <text x="848" y="54" text-anchor="middle" font-size="9.8" font-weight="700" fill="#991b1b">Charge Over-Current</text>
+
+            <!-- Top event labels (single row y=22) -->
+            <text x="142.3" y="22" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991b1b">Short-Circuit Trip</text>
+            <text x="326.5" y="22" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9a3412">Discharge Over-Current</text>
+            <text x="449.3" y="22" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">Discharge Recover</text>
+            <text x="640" y="22" text-anchor="end" font-size="9.2" font-weight="700" fill="#5b21b6">Balance Max Discharge</text>
+            <text x="656" y="22" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0f172a">Idle</text>
+            <text x="729" y="22" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400e">Charge Recover</text>
+            <text x="782" y="22" text-anchor="start" font-size="9.5" font-weight="700" fill="#991b1b">Charge Over-Current</text>
+
+            <!-- Marker vertical lines -->
+            <line x1="142.3" y1="28" x2="142.3" y2="82" stroke="#b91c1c" stroke-width="2" />
+            <line x1="326.5" y1="28" x2="326.5" y2="82" stroke="#c2410c" stroke-width="2" />
+            <line x1="449.3" y1="28" x2="449.3" y2="82" stroke="#b45309" stroke-width="2" />
+            <line x1="645.8" y1="36" x2="645.8" y2="82" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="3 2" />
+            <line x1="654" y1="64" x2="654" y2="82" stroke="#0f172a" stroke-width="1.8" />
+            <line x1="735.8" y1="28" x2="735.8" y2="82" stroke="#b45309" stroke-width="2" />
+            <line x1="776.7" y1="28" x2="776.7" y2="82" stroke="#b91c1c" stroke-width="2" />
+
+            <!-- Shared horizontal unit scale axis (y=76) -->
+            <line x1="40" y1="76" x2="920" y2="76" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="40" y1="70" x2="40" y2="82" stroke="#64748b" stroke-width="1.5" />
+            <line x1="920" y1="70" x2="920" y2="82" stroke="#64748b" stroke-width="1.5" />
+
+            <!-- ALL unit values on ONE horizontal line (y=96) -->
+            <text x="40" y="96" text-anchor="start" font-size="10" fill="#64748b">-15 A</text>
+            <text x="142.3" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">-12.5 A</text>
+            <text x="326.5" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#9a3412">-8 A</text>
+            <text x="449.3" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">-5 A</text>
+            <text x="638" y="96" text-anchor="end" font-size="9.5" font-weight="700" fill="#5b21b6">-0.2 A</text>
+            <text x="654" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">0 A</text>
+            <text x="735.8" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">+2 A</text>
+            <text x="776.7" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">+3 A</text>
+            <text x="920" y="96" text-anchor="end" font-size="10" fill="#64748b">+6.5 A</text>
+
+            <!-- Secondary notes row (y=111) -->
+            <text x="142.3" y="111" text-anchor="middle" font-size="9" fill="#475569">125 mV VITRIP</text>
+            <text x="654" y="111" text-anchor="middle" font-size="9" fill="#475569">&plusmn;20 mA deadband</text>
+          </svg>
+        </div>
+
+        <!-- Temperature SVG -->
+        <div class="viz-box">
+          <h3>Temperature Window (<code>-20 &deg;C</code> &rarr; <code>+70 &deg;C</code>, Hysteresis = <code>5.0 &deg;C</code>)</h3>
+          <p>Charging enforces a tighter window (<code>0..45 &deg;C</code>) to prevent lithium plating in cold cells; discharging permits <code>-10..60 &deg;C</code>.</p>
+          <svg viewBox="0 0 960 124" aria-label="Temperature thresholds">
+            <!-- Range: -20 to +70 C (span 90 C) -> x = 40 + (T + 20) / 90 * 880 -->
+            <rect x="40" y="36" width="97.8" height="28" rx="4" fill="#dbeafe" stroke="#2563eb" />
+            <rect x="137.8" y="36" width="97.8" height="28" fill="#e0f2fe" stroke="#0284c7" />
+            <rect x="235.6" y="36" width="440" height="28" fill="#dcfce7" stroke="#10b981" />
+            <rect x="675.6" y="36" width="146.7" height="28" fill="#ffedd5" stroke="#ea580c" />
+            <rect x="822.2" y="36" width="97.8" height="28" rx="4" fill="#fee2e2" stroke="#dc2626" />
+
+            <!-- Bar labels -->
+            <text x="89" y="54" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1e40af">Too Cold to Run</text>
+            <text x="187" y="54" text-anchor="middle" font-size="8.8" font-weight="700" fill="#075985">Discharge Only</text>
+            <text x="456" y="54" text-anchor="middle" font-size="10.2" font-weight="700" fill="#065f46">Normal Charge &amp; Discharge (0..45 &deg;C)</text>
+            <text x="749" y="54" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9a3412">Discharge Only (No Charge)</text>
+            <text x="871" y="54" text-anchor="middle" font-size="8.8" font-weight="700" fill="#991b1b">Too Hot to Run</text>
+
+            <!-- Top event labels (single row y=22) -->
+            <text x="137.8" y="22" text-anchor="middle" font-size="9" font-weight="700" fill="#1e40af">Discharge Under-Temp</text>
+            <text x="242" y="22" text-anchor="start" font-size="9" font-weight="700" fill="#075985">Charge Under-Temp</text>
+            <text x="480" y="22" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">Nominal Temperature</text>
+            <text x="675.6" y="22" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9a3412">Charge Over-Temperature</text>
+            <text x="822.2" y="22" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991b1b">Discharge Over-Temperature</text>
+
+            <!-- Marker vertical lines -->
+            <line x1="137.8" y1="28" x2="137.8" y2="82" stroke="#1d4ed8" stroke-width="2" />
+            <line x1="235.6" y1="28" x2="235.6" y2="82" stroke="#0284c7" stroke-width="2" />
+            <line x1="480" y1="28" x2="480" y2="82" stroke="#047857" stroke-width="1.5" stroke-dasharray="3 2" />
+            <line x1="675.6" y1="28" x2="675.6" y2="82" stroke="#ea580c" stroke-width="2" />
+            <line x1="822.2" y1="28" x2="822.2" y2="82" stroke="#dc2626" stroke-width="2" />
+
+            <!-- Shared horizontal unit scale axis (y=76) -->
+            <line x1="40" y1="76" x2="920" y2="76" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="40" y1="70" x2="40" y2="82" stroke="#64748b" stroke-width="1.5" />
+            <line x1="920" y1="70" x2="920" y2="82" stroke="#64748b" stroke-width="1.5" />
+
+            <!-- ALL unit values on ONE horizontal line (y=96) -->
+            <text x="40" y="96" text-anchor="start" font-size="10" fill="#64748b">-20 &deg;C</text>
+            <text x="137.8" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">-10 &deg;C</text>
+            <text x="235.6" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#075985">0 &deg;C</text>
+            <text x="480" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">25 &deg;C</text>
+            <text x="675.6" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#9a3412">45 &deg;C</text>
+            <text x="822.2" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">60 &deg;C</text>
+            <text x="920" y="96" text-anchor="end" font-size="10" fill="#64748b">+70 &deg;C</text>
+
+            <!-- Secondary notes row (y=111) -->
+            <text x="137.8" y="111" text-anchor="middle" font-size="9" fill="#475569">Recover -5 &deg;C</text>
+            <text x="235.6" y="111" text-anchor="middle" font-size="9" fill="#475569">Recover +5 &deg;C</text>
+            <text x="480" y="111" text-anchor="middle" font-size="9" fill="#475569">10 k&Omega; NTC thermistor</text>
+            <text x="675.6" y="111" text-anchor="middle" font-size="9" fill="#475569">Recover 40 &deg;C</text>
+            <text x="822.2" y="111" text-anchor="middle" font-size="9" fill="#475569">Recover 55 &deg;C</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: INTERACTIVE SHUNT & VITRIP CHECKER -->
+    <section class="card">
+      <h2>3. Interactive Shunt &amp; BQ76925 <code>VITRIP</code> Sanity Checker</h2>
+      <p class="subtitle">Test changing <code>BMS_CFG_SHUNT_MOHM</code> and <code>BMS_CFG_SC_TRIP_MA</code> (with <code>REF_SEL=1</code>, <code>I_GAIN=1</code>) before updating hardware or config.</p>
+
+      <div class="calc-grid">
+        <div class="calc-input">
+          <label for="shuntInput"><span><code>BMS_CFG_SHUNT_MOHM</code></span><span id="shuntVal">10 m&Omega;</span></label>
+          <input type="range" id="shuntInput" min="1" max="25" value="10" step="1" />
+        </div>
+        <div class="calc-input">
+          <label for="scInput"><span><code>BMS_CFG_SC_TRIP_MA</code></span><span id="scVal">12500 mA</span></label>
+          <input type="range" id="scInput" min="2500" max="30000" value="12500" step="500" />
+        </div>
+        <div class="calc-out">
+          <div>Short-Circuit Comparator Voltage (<code>V_trip</code>)</div>
+          <div class="val" id="vtripOut">125.0 mV</div>
+          <div id="vtripStatus" class="ok-tag">Exact BQ76925 VITRIP step (25..400 mV)</div>
+        </div>
+        <div class="calc-out">
+          <div>Short-Circuit Peak Power (<code>I&sup2;R</code>) / 8&times; Range</div>
+          <div class="val" id="powerOut">1.56 W</div>
+          <div id="rangeOut" style="font-size:0.78rem;color:#475569;">Charge max: 6.25 A | Discharge max: 18.75 A</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: COMPLETE 28-MACRO REFERENCE TABLE -->
+    <section class="card">
+      <h2>4. Complete <code>bms_config.h</code> Macro Reference (All 28 Macros)</h2>
+      <p class="subtitle">Filter by signal domain or search by macro name, signal, or module.</p>
+
+      <div class="table-tools">
+        <input class="search-input" id="searchInput" type="search" placeholder="Search macro, battery signal, BQ76925 pin, or C module..." />
+        <span class="pill" id="rowCount">28 / 28 shown</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Macro (<code>bms_config.h</code>)</th>
+              <th>Default</th>
+              <th>Physical Battery Signal / HW Link</th>
+              <th>Consumer Module</th>
+              <th>Action / Purpose</th>
+            </tr>
+          </thead>
+          <tbody id="macroBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Generated for <code>stm32_lab/docs/app_bms/</code> &mdash; companion to <code>bms_12v_spec.md</code>, <code>bms_hw1_design.md</code>, and <code>application/bms/Inc/bms_config.h</code>.
+    </footer>
+  </div>
+
+  <script>
+    const MACROS = [
+      { d: "sys",  m: "BMS_CFG_USE_MOCK_AFE",         v: "1U",          s: "Analog Front End selection (mock vs BQ76925 I2C+ADC)", c: "main.c (bms_app_select_afe)", a: "Selects mock backend (1U) or real driver (0U)" },
+      { d: "volt", m: "BMS_CFG_SERIES_CELLS",         v: "4U cells",    s: "Cell taps VC0..VC4 (4S LiFePO4)",             c: "bms_core.c, bms_balance.c, afe_mock.c", a: "Sets active series count (max 6U)" },
+      { d: "soc",  m: "BMS_CFG_NOMINAL_CAPACITY_MAH", v: "3200U mAh",   s: "Pack stored charge (4S1P 26650 LiFePO4)",     c: "bms_soc.c (bms_soc_init)", a: "Sets full-charge Coulomb counter capacity" },
+      { d: "curr", m: "BMS_CFG_SHUNT_MOHM",           v: "10U mOhm",    s: "Low-side Kelvin shunt (3 W metal-strip)",     c: "SW2/SW3 BQ76925 driver + HW spec", a: "Scales VIOUT & VITRIP between mV and mA" },
+      { d: "curr", m: "BMS_CFG_SC_TRIP_MA",           v: "12500 mA",    s: "SENSEP-SENSEN -> BQ76925 comparator -> ALERT", c: "SW3 BQ76925 I_THRESH setup", a: "125 mV VITRIP step; latches Discharge FET OFF (~100 us)" },
+      { d: "volt", m: "BMS_CFG_CELL_OV_TRIP_MV",      v: "3650U mV",    s: "Max cell voltage (VCOUT -> ADC)",             c: "bms_protect.c", a: "Trips Over-Voltage -> Charge FET OFF, 100% State of Charge anchor" },
+      { d: "volt", m: "BMS_CFG_CELL_OV_RECOVER_MV",   v: "3450U mV",    s: "Max cell voltage (hysteresis band)",          c: "bms_protect.c", a: "Clears Over-Voltage fault after debounce (< trip)" },
+      { d: "volt", m: "BMS_CFG_CELL_UV_TRIP_MV",      v: "2500U mV",    s: "Min cell voltage (VCOUT -> ADC)",             c: "bms_protect.c", a: "Trips Under-Voltage -> Discharge FET OFF, 0% State of Charge anchor" },
+      { d: "volt", m: "BMS_CFG_CELL_UV_RECOVER_MV",   v: "2800U mV",    s: "Min cell voltage (hysteresis band)",          c: "bms_protect.c", a: "Clears Under-Voltage fault after debounce (> trip)" },
+      { d: "curr", m: "BMS_CFG_CHG_OC_TRIP_MA",       v: "3000 mA",     s: "Positive pack current (VIOUT -> ADC)",        c: "bms_protect.c", a: "Trips Charge Over-Current -> Charge FET OFF" },
+      { d: "curr", m: "BMS_CFG_CHG_OC_RECOVER_MA",    v: "2000 mA",     s: "Positive pack current (hysteresis)",          c: "bms_protect.c", a: "Clears Charge Over-Current fault after debounce" },
+      { d: "curr", m: "BMS_CFG_DSG_OC_TRIP_MA",       v: "8000 mA",     s: "Negative pack current (VIOUT -> ADC)",        c: "bms_protect.c", a: "Trips Discharge Over-Current -> Discharge FET OFF" },
+      { d: "curr", m: "BMS_CFG_DSG_OC_RECOVER_MA",    v: "5000 mA",     s: "Negative pack current (hysteresis)",          c: "bms_protect.c", a: "Clears Discharge Over-Current fault after debounce" },
+      { d: "volt", m: "BMS_CFG_VOLT_DEBOUNCE_MS",     v: "1000U ms",    s: "Over-Voltage / Under-Voltage transient filter", c: "bms_protect.c", a: "Duration required to trip or clear Over/Under-Voltage" },
+      { d: "curr", m: "BMS_CFG_CURR_DEBOUNCE_MS",     v: "500U ms",     s: "Software Over-Current inrush filtering",      c: "bms_protect.c", a: "Duration required to trip or clear Charge/Discharge Over-Current" },
+      { d: "temp", m: "BMS_CFG_TEMP_DEBOUNCE_MS",     v: "2000U ms",    s: "NTC glitch / slow thermal filtering",         c: "bms_protect.c", a: "Duration required to trip or clear Over/Under-Temperature" },
+      { d: "temp", m: "BMS_CFG_CHG_OT_TRIP_DECI_C",   v: "450 (+45 C)", s: "103AT-11 NTC on VTB bias -> ADC",             c: "bms_ntc.c, bms_protect.c", a: "Trips Charge Over-Temperature -> Charge FET OFF" },
+      { d: "temp", m: "BMS_CFG_DSG_OT_TRIP_DECI_C",   v: "600 (+60 C)", s: "103AT-11 NTC on VTB bias -> ADC",             c: "bms_ntc.c, bms_protect.c", a: "Trips Discharge Over-Temperature -> Charge & Discharge FETs OFF" },
+      { d: "temp", m: "BMS_CFG_CHG_UT_TRIP_DECI_C",   v: "0 (0.0 C)",   s: "103AT-11 NTC on VTB bias -> ADC",             c: "bms_ntc.c, bms_protect.c", a: "Trips Charge Under-Temperature -> Charge FET OFF (no plating)" },
+      { d: "temp", m: "BMS_CFG_DSG_UT_TRIP_DECI_C",   v: "-100 (-10 C)",s: "103AT-11 NTC on VTB bias -> ADC",             c: "bms_ntc.c, bms_protect.c", a: "Trips Discharge Under-Temperature -> Discharge FET OFF" },
+      { d: "temp", m: "BMS_CFG_TEMP_HYST_DECI_C",     v: "50 (5.0 C)",  s: "Thermal recovery margin (all Over/Under-Temp)", c: "bms_protect.c", a: "Shifts Over-Temp recover lower & Under-Temp recover higher" },
+      { d: "bal",  m: "BMS_CFG_BALANCE_START_MV",     v: "3400U mV",    s: "High-cell knee region (VCOUT)",               c: "bms_balance.c", a: "Permits passive bleed only above LiFePO4 plateau" },
+      { d: "bal",  m: "BMS_CFG_BALANCE_DELTA_MV",     v: "25U mV",      s: "Spread (cell_v - cell_min_v)",                c: "bms_balance.c", a: "Minimum imbalance required to bleed a cell" },
+      { d: "bal",  m: "BMS_CFG_BALANCE_MAX_DSG_MA",   v: "-200 mA",     s: "Pack current direction check",                c: "bms_balance.c", a: "Blocks balancing during heavy discharge" },
+      { d: "bal",  m: "BMS_CFG_BALANCE_PHASE_MS",     v: "1000U ms",    s: "BQ76925 BAL_CTL non-adjacent FET rule",       c: "bms_balance.c", a: "Alternates even (0,2) and odd (1,3) bleed phases" },
+      { d: "soc",  m: "BMS_CFG_SOC_ZERO_DEADBAND_MA", v: "20 mA",       s: "Shunt / ADC noise floor near 0 A",            c: "bms_soc.c", a: "Ignores |I| <= deadband in Coulomb counting" },
+      { d: "sys",  m: "BMS_CFG_STEP_PERIOD_MS",       v: "100U ms",     s: "STM32 HAL_GetTick() scheduler",               c: "main.c -> bms_core_step()", a: "10 Hz sensing, protection, balance & State of Charge loop" },
+      { d: "sys",  m: "BMS_CFG_LOG_PERIOD_MS",        v: "1000U ms",    s: "USART2 (115200 8N1) + LD2 PA5",               c: "main.c -> bms_app_log_telemetry()", a: "1 Hz serial telemetry & heartbeat LED toggle" }
+    ];
+
+    const DOMAIN_LABEL = {
+      volt: "Voltage", curr: "Current / Short-Circuit", temp: "Temperature",
+      bal: "Balancing", soc: "State of Charge / Pack", sys: "System"
+    };
+
+    const DOMAIN_INFO = {
+      all:  "Showing <strong>all 6 signal domains</strong>. Click any domain button above or any node to isolate its exact end-to-end path.",
+      volt: "<strong>Cell Voltage Path:</strong> Series taps VC0..VC4 &rarr; 47 &Omega;/1 &mu;F RC filters &rarr; BQ76925 VCOUT mux &rarr; STM32 ADC &rarr; <code>bms_protect.c</code> compares min/max against Over-Voltage/Under-Voltage thresholds &amp; debounce &rarr; controls Charge/Discharge FETs and 100%/0% State of Charge anchors.",
+      curr: "<strong>Pack Current &amp; Short-Circuit Path:</strong> 10 m&Omega; Kelvin shunt &rarr; BQ76925 VIOUT (8&times;, 80 mV/A) &amp; hardware Over-Current comparator (ALERT, ~100 &mu;s) &rarr; <code>bms_protect.c</code> handles debounced Charge/Discharge Over-Current and immediately latches Short-Circuit.",
+      temp: "<strong>Temperature Path:</strong> 103AT-11 NTC biased by BQ76925 VTB switch (~90 &Omega;) &rarr; STM32 ADC &rarr; <code>bms_ntc.c</code> + <code>bms_protect.c</code> evaluate stricter charge limits (0..45 &deg;C) and discharge limits (-10..60 &deg;C) with 5.0 &deg;C hysteresis.",
+      bal:  "<strong>Passive Balancing Path:</strong> High-cell voltage (&ge; 3.40 V) and spread (&ge; 25 mV) while charging/resting &rarr; <code>bms_balance.c</code> alternates even (0,2) and odd (1,3) masks every 1 s so adjacent BQ76925 FETs never turn on together.",
+      soc:  "<strong>State of Charge Estimation Path:</strong> At boot, resting LiFePO4 average cell voltage seeds <code>bms_soc.c</code> Open-Circuit Voltage lookup. At runtime, integer-exact <code>mA&middot;ms</code> Coulomb counting integrates current outside &plusmn;20 mA deadband against 3200 mAh capacity.",
+      sys:  "<strong>Backend &amp; Scheduler Path:</strong> <code>BMS_CFG_USE_MOCK_AFE</code> selects between <code>afe_mock.c</code> and the planned BQ76925 driver via <code>bms_afe_if_t</code>. <code>main.c</code> runs <code>bms_core_step()</code> every 100 ms and logs over USART2 every 1000 ms."
+    };
+
+    let activeDomain = "all";
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const tbody = document.getElementById("macroBody");
+      const filtered = MACROS.filter(r => {
+        const domainOk = (activeDomain === "all") || (r.d === activeDomain);
+        const textOk = !q || (`${r.m} ${r.v} ${r.s} ${r.c} ${r.a} ${DOMAIN_LABEL[r.d]}`).toLowerCase().includes(q);
+        return domainOk && textOk;
+      });
+      tbody.innerHTML = filtered.map(r => `
+        <tr>
+          <td><span class="badge ${r.d}">${DOMAIN_LABEL[r.d]}</span></td>
+          <td><code>${r.m}</code></td>
+          <td><code>${r.v}</code></td>
+          <td>${r.s}</td>
+          <td><code>${r.c}</code></td>
+          <td>${r.a}</td>
+        </tr>
+      `).join("");
+      document.getElementById("rowCount").textContent = `${filtered.length} / ${MACROS.length} shown`;
+    }
+
+    function setDomain(domain) {
+      activeDomain = domain;
+      document.querySelectorAll(".domain-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.domain === domain);
+      });
+      document.querySelectorAll(".node").forEach(node => {
+        const match = (domain === "all") || (node.dataset.domain === domain);
+        node.classList.toggle("dimmed", !match);
+        node.classList.toggle("highlighted", domain !== "all" && match);
+      });
+      document.getElementById("detailBanner").innerHTML = DOMAIN_INFO[domain] || DOMAIN_INFO.all;
+      renderTable();
+    }
+
+    document.querySelectorAll(".domain-btn").forEach(btn => {
+      btn.addEventListener("click", () => setDomain(btn.dataset.domain));
+    });
+    document.querySelectorAll(".node").forEach(node => {
+      node.addEventListener("click", () => {
+        const target = node.dataset.domain;
+        setDomain(activeDomain === target ? "all" : target);
+      });
+    });
+    document.getElementById("searchInput").addEventListener("input", renderTable);
+
+    // Interactive Shunt & VITRIP Calculator
+    function updateCalc() {
+      const rMohm = Number(document.getElementById("shuntInput").value);
+      const iScMa = Number(document.getElementById("scInput").value);
+      const vTripMv = (iScMa * rMohm) / 1000;
+      const powerW = Math.pow(iScMa / 1000, 2) * (rMohm / 1000);
+      const chgMaxA = 0.5 / (8 * (rMohm / 1000));
+      const dsgMaxA = 1.5 / (8 * (rMohm / 1000));
+
+      document.getElementById("shuntVal").textContent = `${rMohm} mΩ`;
+      document.getElementById("scVal").textContent = `${iScMa} mA`;
+      document.getElementById("vtripOut").textContent = `${vTripMv.toFixed(1)} mV`;
+      document.getElementById("powerOut").textContent = `${powerW.toFixed(2)} W`;
+      document.getElementById("rangeOut").textContent = `Charge max: ${chgMaxA.toFixed(2)} A | Discharge max: ${dsgMaxA.toFixed(2)} A`;
+
+      const statusEl = document.getElementById("vtripStatus");
+      const inRange = (vTripMv >= 25) && (vTripMv <= 400);
+      const onStep = Math.abs((vTripMv % 25)) < 0.001 || Math.abs((vTripMv % 25) - 25) < 0.001;
+      if (inRange && onStep) {
+        statusEl.textContent = "Exact BQ76925 VITRIP step (25..400 mV)";
+        statusEl.className = "ok-tag";
+      } else if (inRange) {
+        const nearest = Math.round(vTripMv / 25) * 25;
+        statusEl.textContent = `Between steps — nearest VITRIP is ${nearest} mV`;
+        statusEl.className = "warn-tag";
+      } else {
+        statusEl.textContent = "Out of BQ76925 VITRIP range (25..400 mV)!";
+        statusEl.className = "warn-tag";
+      }
+    }
+
+    document.getElementById("shuntInput").addEventListener("input", updateCalc);
+    document.getElementById("scInput").addEventListener("input", updateCalc);
+
+    updateCalc();
+    renderTable();
+  </script>
+</body>
+</html>

@@ -130,13 +130,22 @@ typedef struct
     uint16_t cell_uv_trip_mv;               /**< Cell UV trip threshold in mV */
     uint16_t cell_uv_recover_mv;            /**< Cell UV recovery threshold in mV */
     int32_t  chg_oc_trip_ma;                /**< Positive charge over-current limit in mA */
+    int32_t  chg_oc_recover_ma;             /**< Charge OC recovery threshold in mA */
     int32_t  dsg_oc_trip_ma;                /**< Positive magnitude discharge OC limit in mA */
+    int32_t  dsg_oc_recover_ma;             /**< Positive magnitude discharge OC recovery in mA */
+    uint32_t volt_debounce_ms;              /**< OV/UV debounce time in ms */
+    uint32_t curr_debounce_ms;              /**< Software OC debounce time in ms */
+    uint32_t temp_debounce_ms;              /**< OT/UT debounce time in ms */
     int16_t  chg_ot_trip_deci_c;            /**< Charge OT trip threshold in 0.1 degC */
     int16_t  dsg_ot_trip_deci_c;            /**< Discharge OT trip threshold in 0.1 degC */
     int16_t  chg_ut_trip_deci_c;            /**< Charge UT trip threshold in 0.1 degC */
     int16_t  dsg_ut_trip_deci_c;            /**< Discharge UT trip threshold in 0.1 degC */
+    int16_t  temp_hyst_deci_c;              /**< OT/UT recovery hysteresis in 0.1 degC */
     uint16_t balance_start_mv;              /**< Minimum cell voltage to permit balancing (mV) */
     uint16_t balance_delta_mv;              /**< Min cell-to-min spread to trigger balancing (mV) */
+    int32_t  balance_max_dsg_ma;            /**< Max discharge current allowing balancing (mA, negative) */
+    uint32_t balance_phase_ms;              /**< Odd/even balancing alternation period in ms */
+    int32_t  soc_zero_deadband_ma;          /**< Zero-current deadband for Coulomb counter (mA) */
 } bms_config_t;
 
 #ifdef __cplusplus

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12V 4S1P LiFePO4 BMS — Block Diagram &amp; Schematic</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+
+      --pwr: #dc2626;
+      --pwr-bg: #fef2f2;
+      --ana: #4f46e5;
+      --ana-bg: #eef2ff;
+      --cur: #ea580c;
+      --cur-bg: #fff7ed;
+      --dig: #0d9488;
+      --dig-bg: #f0fdfa;
+      --mcu: #0284c7;
+      --mcu-bg: #f0f9ff;
+      --fet: #7c3aed;
+      --fet-bg: #f5f3ff;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 22px 20px 48px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.48rem; letter-spacing: -0.02em; }
+    header p { margin: 0; color: var(--text-muted); font-size: 0.92rem; }
+    .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.77rem; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-muted);
+    }
+    .pill code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      cursor: pointer; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text);
+      font-size: 0.88rem; font-weight: 700;
+      padding: 9px 18px; border-radius: 10px;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--accent); }
+    .tab-btn.active {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 { margin: 0 0 4px; font-size: 1.1rem; }
+    .subtitle { margin: 0 0 12px; color: var(--text-muted); font-size: 0.86rem; }
+
+    .svg-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fcfdff;
+      padding: 8px;
+    }
+    svg { width: 100%; min-width: 980px; height: auto; display: block; }
+
+    .blk { cursor: pointer; transition: filter 0.15s ease; }
+    .blk:hover { filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.18)); }
+    .blk.selected rect.box { stroke-width: 3.2; }
+
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 14px;
+      margin-top: 12px; font-size: 0.78rem; color: var(--text-muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+    .sw { width: 22px; height: 4px; border-radius: 2px; display: inline-block; }
+
+    .inspector {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+      font-size: 0.86rem;
+    }
+    .inspector strong { font-size: 0.92rem; }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .note-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--surface-muted);
+      font-size: 0.82rem;
+    }
+    .note-box h3 { margin: 0 0 6px; font-size: 0.88rem; }
+    .note-box code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      background: #fff;
+      padding: 1px 4px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td {
+      text-align: left; padding: 7px 10px;
+      border-bottom: 1px solid #e2e8f0; vertical-align: top;
+    }
+    th {
+      background: var(--surface-muted); font-size: 0.73rem;
+      text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted);
+    }
+    td code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem; background: #f1f5f9; padding: 1px 5px; border-radius: 4px;
+    }
+
+    footer {
+      text-align: center; color: var(--text-muted);
+      font-size: 0.78rem; margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>12V 4S1P LiFePO4 BMS &mdash; System Block Diagram &amp; Schematic</h1>
+      <p>Visual hardware reference built around <strong>TI BQ76925</strong> (<code>SLUSAM9E</code> / <code>SLUA707</code>) and <strong>STM32G474RE</strong>, synchronized with <code>bms_hw1_design.md</code> and <code>bms_config.h</code>.</p>
+      <div class="meta-pills">
+        <span class="pill">Pack: <code>4S1P LiFePO4 (12.8 V, 3.2 Ah)</code></span>
+        <span class="pill">Current: <code>2 A chg / 5 A dsg / 12.5 A SC</code></span>
+        <span class="pill">Shunt: <code>10 m&Omega;, 3 W Kelvin</code></span>
+        <span class="pill">AFE: <code>TI BQ76925 (REF_SEL=1, I_GAIN=1)</code></span>
+        <span class="pill">MCU: <code>STM32G474RE (170 MHz)</code></span>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="block">1. System Block Diagram</button>
+      <button class="tab-btn" data-tab="schem">2. Detailed Schematic View</button>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: SYSTEM BLOCK DIAGRAM                                        -->
+    <!-- ================================================================== -->
+    <div class="panel active" id="panel-block">
+      <section class="card">
+        <h2>Interactive System Block Diagram</h2>
+        <p class="subtitle">Click any block to inspect its role, signal levels, and design constraints. Thick red/purple lines carry high pack current (up to 12.5 A SC).</p>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 1160 560" aria-label="BMS System Block Diagram">
+            <defs>
+              <marker id="arrRed" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#dc2626" />
+              </marker>
+              <marker id="arrInd" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#4f46e5" />
+              </marker>
+              <marker id="arrOrg" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#ea580c" />
+              </marker>
+              <marker id="arrTeal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#0d9488" />
+              </marker>
+              <marker id="arrPur" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#7c3aed" />
+              </marker>
+              <marker id="arrSky" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#0284c7" />
+              </marker>
+            </defs>
+
+            <!-- Subtle zone backgrounds -->
+            <rect x="18" y="16" width="210" height="528" rx="14" fill="#fef2f2" fill-opacity="0.45" stroke="#fecaca" stroke-dasharray="5 4" />
+            <text x="123" y="36" text-anchor="middle" font-size="11" font-weight="800" fill="#991b1b">BATTERY &amp; HIGH-POWER</text>
+
+            <rect x="255" y="16" width="380" height="528" rx="14" fill="#eef2ff" fill-opacity="0.38" stroke="#c7d2fe" stroke-dasharray="5 4" />
+            <text x="445" y="36" text-anchor="middle" font-size="11" font-weight="800" fill="#3730a3">ANALOG FRONT END (AFE) DOMAIN</text>
+
+            <rect x="662" y="16" width="285" height="528" rx="14" fill="#f0f9ff" fill-opacity="0.5" stroke="#bae6fd" stroke-dasharray="5 4" />
+            <text x="804" y="36" text-anchor="middle" font-size="11" font-weight="800" fill="#075985">MCU / DIGITAL DOMAIN</text>
+
+            <rect x="974" y="16" width="168" height="528" rx="14" fill="#f1f5f9" fill-opacity="0.7" stroke="#cbd5e1" stroke-dasharray="5 4" />
+            <text x="1058" y="36" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">INTERFACES</text>
+
+            <!-- CONNECTIONS (drawn behind blocks) -->
+            <!-- BATT+ to Fuse/TVS -->
+            <line x1="210" y1="100" x2="275" y2="100" stroke="#dc2626" stroke-width="4" marker-end="url(#arrRed)" />
+            <!-- Fuse/TVS to PACK+ -->
+            <line x1="455" y1="78" x2="990" y2="78" stroke="#dc2626" stroke-width="4" marker-end="url(#arrRed)" />
+            <text x="720" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#dc2626">PACK+ (10.0–14.6 V, fused)</text>
+
+            <!-- Fuse/TVS down to Buck -->
+            <line x1="365" y1="132" x2="365" y2="155" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrRed)" />
+            <!-- Fuse/TVS to BQ76925 BAT -->
+            <path d="M 455 110 L 495 110 L 495 245" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#arrRed)" />
+            <text x="502" y="185" font-size="9.5" fill="#991b1b">DBAT (Schottky)</text>
+
+            <!-- 3.3V rail from Buck to MCU & Pull-ups -->
+            <path d="M 455 186 L 690 186 L 690 230" fill="none" stroke="#dc2626" stroke-width="2.2" marker-end="url(#arrRed)" />
+            <text x="572" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">+3.3 V Rail (Buck &ge;300 mA)</text>
+
+            <!-- Cell taps to RC Filter/Balance -->
+            <line x1="210" y1="270" x2="275" y2="270" stroke="#4f46e5" stroke-width="2.4" marker-end="url(#arrInd)" />
+            <text x="242" y="261" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3730a3">VC0..4</text>
+            <!-- RC Filter to BQ76925 -->
+            <line x1="425" y1="276" x2="462" y2="276" stroke="#4f46e5" stroke-width="2.4" marker-end="url(#arrInd)" />
+
+            <!-- NTC to BQ76925 & MCU -->
+            <path d="M 210 385 L 275 385" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 2" />
+            <path d="M 425 380 L 462 380" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#arrTeal)" />
+            <text x="443" y="372" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">VTB</text>
+            <path d="M 350 412 L 350 430 L 660 430 L 660 322 L 680 322" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arrInd)" />
+            <text x="545" y="443" text-anchor="middle" font-size="9.5" fill="#3730a3">ADC_TEMP (0.75–2.44 V)</text>
+
+            <!-- High-current low-side path: BATT- -> Shunt -> FETs -> PACK- -->
+            <path d="M 123 340 L 123 482 L 275 482" fill="none" stroke="#334155" stroke-width="4.5" />
+            <text x="195" y="473" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">BATT-</text>
+            <line x1="435" y1="482" x2="530" y2="482" stroke="#334155" stroke-width="4.5" />
+            <line x1="720" y1="482" x2="990" y2="482" stroke="#334155" stroke-width="4.5" />
+            <text x="860" y="473" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">PACK- (Charger / Load -)</text>
+
+            <!-- Shunt Kelvin to BQ76925 -->
+            <path d="M 355 455 L 355 442 L 505 442 L 505 406" fill="none" stroke="#ea580c" stroke-width="2.2" marker-end="url(#arrOrg)" />
+            <text x="458" y="454" font-size="9" font-weight="700" fill="#c2410c">SENSEP/N (Kelvin)</text>
+
+            <!-- BQ76925 -> STM32 signals -->
+            <line x1="620" y1="275" x2="680" y2="275" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#arrInd)" />
+            <text x="650" y="268" text-anchor="middle" font-size="8.7" font-weight="700" fill="#3730a3">VCOUT</text>
+
+            <line x1="620" y1="302" x2="680" y2="302" stroke="#ea580c" stroke-width="2.2" marker-end="url(#arrOrg)" />
+            <text x="650" y="295" text-anchor="middle" font-size="8.7" font-weight="700" fill="#c2410c">VIOUT</text>
+
+            <line x1="620" y1="329" x2="680" y2="329" stroke="#4f46e5" stroke-width="1.8" marker-end="url(#arrInd)" />
+            <text x="650" y="341" text-anchor="middle" font-size="8.5" fill="#475569">VREF</text>
+
+            <line x1="620" y1="358" x2="680" y2="358" stroke="#0d9488" stroke-width="2.2" marker-end="url(#arrTeal)" />
+            <text x="650" y="352" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f766e">I2C</text>
+
+            <line x1="620" y1="386" x2="680" y2="386" stroke="#dc2626" stroke-width="2.2" marker-end="url(#arrRed)" />
+            <text x="650" y="399" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b91c1c">ALERT</text>
+
+            <!-- STM32 -> FET Gate Driver -->
+            <path d="M 780 412 L 780 434 L 625 434 L 625 453" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrPur)" />
+            <text x="706" y="427" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9">CHG_EN / DSG_EN</text>
+
+            <!-- STM32 -> External interfaces -->
+            <line x1="920" y1="265" x2="990" y2="265" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrSky)" />
+            <line x1="920" y1="322" x2="990" y2="322" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrSky)" />
+            <line x1="920" y1="378" x2="990" y2="378" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrSky)" />
+
+            <!-- BLOCKS -->
+            <g class="blk" data-info="pack">
+              <rect class="box" x="36" y="70" width="174" height="270" rx="10" fill="#ffffff" stroke="#dc2626" stroke-width="2" />
+              <text x="123" y="95" text-anchor="middle" font-size="13" font-weight="800" fill="#991b1b">4S1P LiFePO4 Pack</text>
+              <text x="123" y="114" text-anchor="middle" font-size="10.5" fill="#475569">12.8 V nom &bull; 3.2 Ah</text>
+              <rect x="64" y="132" width="118" height="36" rx="5" fill="#fee2e2" stroke="#ef4444" />
+              <text x="123" y="154" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">Cell 4 (3.2 V)</text>
+              <rect x="64" y="176" width="118" height="36" rx="5" fill="#fee2e2" stroke="#ef4444" />
+              <text x="123" y="198" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">Cell 3 (3.2 V)</text>
+              <rect x="64" y="220" width="118" height="36" rx="5" fill="#fee2e2" stroke="#ef4444" />
+              <text x="123" y="242" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">Cell 2 (3.2 V)</text>
+              <rect x="64" y="264" width="118" height="36" rx="5" fill="#fee2e2" stroke="#ef4444" />
+              <text x="123" y="286" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">Cell 1 (3.2 V)</text>
+              <text x="123" y="324" text-anchor="middle" font-size="10" fill="#475569">10.0 V empty &rarr; 14.6 V full</text>
+            </g>
+
+            <g class="blk" data-info="ntc">
+              <rect class="box" x="36" y="362" width="174" height="54" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8" />
+              <text x="123" y="386" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9f1239">103AT-11 NTC</text>
+              <text x="123" y="403" text-anchor="middle" font-size="9.8" fill="#475569">10 k&Omega; @ 25 &deg;C, B=3435 K</text>
+            </g>
+
+            <g class="blk" data-info="prot_in">
+              <rect class="box" x="275" y="64" width="180" height="68" rx="10" fill="#ffffff" stroke="#dc2626" stroke-width="2" />
+              <text x="365" y="88" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">Input Protection</text>
+              <text x="365" y="106" text-anchor="middle" font-size="10" fill="#475569">10–15 A DC Fuse (&ge;24 V)</text>
+              <text x="365" y="121" text-anchor="middle" font-size="10" fill="#475569">SMBJ18A / 22A TVS + Rev Pol</text>
+            </g>
+
+            <g class="blk" data-info="buck">
+              <rect class="box" x="275" y="155" width="180" height="62" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+              <text x="365" y="179" text-anchor="middle" font-size="12" font-weight="800" fill="#9a3412">3.3 V Buck Regulator</text>
+              <text x="365" y="196" text-anchor="middle" font-size="10" fill="#475569">Vin &ge; 24–36 V, &ge; 300 mA</text>
+              <text x="365" y="210" text-anchor="middle" font-size="9.3" fill="#9a3412">Replaces bare TLV1117</text>
+            </g>
+
+            <g class="blk" data-info="rc">
+              <rect class="box" x="275" y="244" width="150" height="72" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2" />
+              <text x="350" y="268" text-anchor="middle" font-size="11.5" font-weight="800" fill="#312e81">Cell RC &amp; Bleed</text>
+              <text x="350" y="286" text-anchor="middle" font-size="9.8" fill="#475569">RIN = 47 &Omega;, 0.25 W (1%)</text>
+              <text x="350" y="302" text-anchor="middle" font-size="9.8" fill="#475569">CIN = 1 &mu;F (fc 3.39 kHz)</text>
+            </g>
+
+            <g class="blk" data-info="ntc_div">
+              <rect class="box" x="275" y="352" width="150" height="60" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8" />
+              <text x="350" y="376" text-anchor="middle" font-size="11" font-weight="800" fill="#115e59">NTC Bias Divider</text>
+              <text x="350" y="394" text-anchor="middle" font-size="9.7" fill="#475569">Rpu = 10 k&Omega; + 100 nF</text>
+            </g>
+
+            <g class="blk" data-info="afe">
+              <rect class="box" x="462" y="244" width="158" height="162" rx="10" fill="#eef2ff" stroke="#4338ca" stroke-width="2.4" />
+              <text x="541" y="269" text-anchor="middle" font-size="13" font-weight="800" fill="#1e1b4b">TI BQ76925</text>
+              <text x="541" y="286" text-anchor="middle" font-size="10" fill="#475569">3S–6S Battery AFE</text>
+              <text x="541" y="308" text-anchor="middle" font-size="9.5" fill="#312e81">&bull; Cell Mux &amp; Level Shift</text>
+              <text x="541" y="324" text-anchor="middle" font-size="9.5" fill="#312e81">&bull; 8&times; Current Sense Amp</text>
+              <text x="541" y="340" text-anchor="middle" font-size="9.5" fill="#312e81">&bull; 125 mV OC/SC Comp</text>
+              <text x="541" y="356" text-anchor="middle" font-size="9.5" fill="#312e81">&bull; 50 mA Bal FETs (non-adj)</text>
+              <text x="541" y="372" text-anchor="middle" font-size="9.5" fill="#312e81">&bull; 3.0 V VREF &amp; VTB sw</text>
+              <text x="541" y="391" text-anchor="middle" font-size="9.1" font-weight="700" fill="#b45309">V3P3 internal = 4 mA max</text>
+            </g>
+
+            <g class="blk" data-info="shunt">
+              <rect class="box" x="275" y="454" width="160" height="58" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+              <text x="355" y="478" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9a3412">10 m&Omega; 3 W Shunt</text>
+              <text x="355" y="496" text-anchor="middle" font-size="9.6" fill="#475569">4-wire Kelvin + 100 &Omega;/0.1 &mu;F</text>
+            </g>
+
+            <g class="blk" data-info="fets">
+              <rect class="box" x="530" y="454" width="190" height="58" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+              <text x="625" y="477" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5b21b6">CHG &amp; DSG MOSFETs</text>
+              <text x="625" y="495" text-anchor="middle" font-size="9.6" fill="#475569">Back-to-back, &ge;30 V, &le;10 m&Omega;</text>
+            </g>
+
+            <g class="blk" data-info="mcu">
+              <rect class="box" x="680" y="230" width="240" height="182" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" />
+              <text x="800" y="256" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0c4a6e">STM32G474RE</text>
+              <text x="800" y="273" text-anchor="middle" font-size="10" fill="#475569">Cortex-M4 @ 170 MHz</text>
+              <rect x="698" y="286" width="204" height="54" rx="6" fill="#ffffff" stroke="#7dd3fc" />
+              <text x="800" y="304" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">library/bms (Freestanding C99)</text>
+              <text x="800" y="320" text-anchor="middle" font-size="9.2" fill="#475569">bms_protect &bull; bms_balance &bull; bms_soc</text>
+              <text x="800" y="332" text-anchor="middle" font-size="9.2" fill="#475569">bms_core (100 ms step, fail-safe init)</text>
+              <text x="800" y="362" text-anchor="middle" font-size="9.5" fill="#0c4a6e">12-bit ADC &bull; I2C (CRC-8) &bull; EXTI</text>
+              <text x="800" y="378" text-anchor="middle" font-size="9.5" fill="#0c4a6e">USART2 &bull; GPIO &bull; FDCAN (Phase 5)</text>
+              <text x="800" y="396" text-anchor="middle" font-size="9.2" font-weight="700" fill="#059669">Defaults: CHG/DSG OFF at reset</text>
+            </g>
+
+            <!-- External ports -->
+            <g class="blk" data-info="term_p">
+              <rect class="box" x="990" y="54" width="136" height="48" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2" />
+              <text x="1058" y="76" text-anchor="middle" font-size="11.5" font-weight="800" fill="#991b1b">PACK+ Terminal</text>
+              <text x="1058" y="92" text-anchor="middle" font-size="9.4" fill="#475569">Charger / Load (+)</text>
+            </g>
+
+            <g class="blk" data-info="uart">
+              <rect class="box" x="990" y="241" width="136" height="48" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" />
+              <text x="1058" y="263" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">UART Debug Log</text>
+              <text x="1058" y="279" text-anchor="middle" font-size="9.3" fill="#475569">115200 8N1 (1 Hz)</text>
+            </g>
+
+            <g class="blk" data-info="swd">
+              <rect class="box" x="990" y="298" width="136" height="48" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8" />
+              <text x="1058" y="320" text-anchor="middle" font-size="11" font-weight="800" fill="#075985">ST-Link SWD + LD2</text>
+              <text x="1058" y="336" text-anchor="middle" font-size="9.3" fill="#475569">Flash / Debug / Heartbeat</text>
+            </g>
+
+            <g class="blk" data-info="can">
+              <rect class="box" x="990" y="354" width="136" height="48" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" />
+              <text x="1058" y="376" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">FDCAN / EEPROM</text>
+              <text x="1058" y="392" text-anchor="middle" font-size="9.2" fill="#64748b">Phase 5 (optional)</text>
+            </g>
+
+            <g class="blk" data-info="term_n">
+              <rect class="box" x="990" y="458" width="136" height="48" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="2" />
+              <text x="1058" y="480" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">PACK- Terminal</text>
+              <text x="1058" y="496" text-anchor="middle" font-size="9.4" fill="#475569">Charger / Load (&minus;)</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="legend">
+          <span><i class="sw" style="background:#dc2626"></i> Power / High-V / ALERT</span>
+          <span><i class="sw" style="background:#334155"></i> High-Current Return (BATT- / PACK-)</span>
+          <span><i class="sw" style="background:#4f46e5"></i> Cell Voltage / Analog (VCOUT, VREF, NTC)</span>
+          <span><i class="sw" style="background:#ea580c"></i> Current Sense (Kelvin, VIOUT)</span>
+          <span><i class="sw" style="background:#0d9488"></i> I&sup2;C / VTB Control</span>
+          <span><i class="sw" style="background:#7c3aed"></i> FET Gate Control</span>
+          <span><i class="sw" style="background:#0284c7"></i> MCU Debug / Comms</span>
+        </div>
+
+        <div class="inspector" id="blockInspector">
+          <strong>Click any block above</strong> to inspect its electrical specs, role, and firmware tie-in.
+        </div>
+      </section>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: DETAILED SCHEMATIC VIEW                                     -->
+    <!-- ================================================================== -->
+    <div class="panel" id="panel-schem">
+      <section class="card">
+        <h2>Detailed Electrical Schematic (Simplified Pin-Level Reference)</h2>
+        <p class="subtitle">Shows key BQ76925 pin connections, passive values from <code>bms_hw1_design.md</code>, common-source back-to-back MOSFETs, Kelvin shunt routing, and star ground.</p>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 1180 650" aria-label="BMS Detailed Schematic">
+            <style>
+              .wire { fill: none; stroke: #0f172a; stroke-width: 1.7; }
+              .wire-pwr { fill: none; stroke: #b91c1c; stroke-width: 2.8; }
+              .wire-gnd { fill: none; stroke: #334155; stroke-width: 3; }
+              .wire-ana { fill: none; stroke: #4338ca; stroke-width: 1.7; }
+              .wire-cur { fill: none; stroke: #c2410c; stroke-width: 1.7; }
+              .wire-dig { fill: none; stroke: #0f766e; stroke-width: 1.7; }
+              .lbl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; fill: #0f172a; }
+              .lbl-b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 700; fill: #0f172a; }
+              .lbl-sm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.2px; fill: #475569; }
+              .ic { fill: #ffffff; stroke: #1e293b; stroke-width: 2.2; }
+              .dot { fill: #0f172a; }
+            </style>
+
+            <!-- Top PACK+ Rail -->
+            <line x1="90" y1="60" x2="1080" y2="60" class="wire-pwr" />
+            <text x="1088" y="64" class="lbl-b" fill="#b91c1c">PACK+</text>
+            <!-- Fuse -->
+            <rect x="170" y="50" width="56" height="20" rx="3" fill="#fff" stroke="#b91c1c" stroke-width="2" />
+            <path d="M174,60 Q186,48 198,60 T222,60" fill="none" stroke="#b91c1c" stroke-width="1.6" />
+            <text x="198" y="42" text-anchor="middle" class="lbl-sm">F1: 10–15A</text>
+            <!-- TVS to GND -->
+            <line x1="270" y1="60" x2="270" y2="85" class="wire" />
+            <polygon points="260,85 280,85 270,101" fill="#fff" stroke="#0f172a" stroke-width="1.6" />
+            <polygon points="260,117 280,117 270,101" fill="#fff" stroke="#0f172a" stroke-width="1.6" />
+            <line x1="258" y1="101" x2="282" y2="101" class="wire" />
+            <line x1="270" y1="117" x2="270" y2="132" class="wire" />
+            <line x1="260" y1="132" x2="280" y2="132" class="wire" />
+            <text x="288" y="104" class="lbl-sm">SMBJ18A</text>
+
+            <!-- 3.3V Buck Box -->
+            <line x1="880" y1="60" x2="880" y2="95" class="wire-pwr" />
+            <rect x="815" y="95" width="150" height="58" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+            <text x="890" y="117" text-anchor="middle" class="lbl-b">U2: 3.3V Buck</text>
+            <text x="890" y="133" text-anchor="middle" class="lbl-sm">Vin &ge;24–36V, &ge;300mA</text>
+            <line x1="965" y1="124" x2="1055" y2="124" class="wire-pwr" />
+            <text x="1062" y="128" class="lbl-b" fill="#b91c1c">+3V3</text>
+
+            <!-- 4S Battery Stack (Left) -->
+            <line x1="90" y1="60" x2="90" y2="165" class="wire-pwr" />
+            <!-- Cell 4 -->
+            <rect x="65" y="165" width="50" height="58" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8" />
+            <text x="90" y="198" text-anchor="middle" class="lbl-b">C4</text>
+            <text x="48" y="176" text-anchor="end" class="lbl-sm">14.6V</text>
+            <line x1="90" y1="223" x2="90" y2="245" class="wire" />
+            <!-- Cell 3 -->
+            <rect x="65" y="245" width="50" height="58" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8" />
+            <text x="90" y="278" text-anchor="middle" class="lbl-b">C3</text>
+            <line x1="90" y1="303" x2="90" y2="325" class="wire" />
+            <!-- Cell 2 -->
+            <rect x="65" y="325" width="50" height="58" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8" />
+            <text x="90" y="358" text-anchor="middle" class="lbl-b">C2</text>
+            <line x1="90" y1="383" x2="90" y2="405" class="wire" />
+            <!-- Cell 1 -->
+            <rect x="65" y="405" width="50" height="58" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8" />
+            <text x="90" y="438" text-anchor="middle" class="lbl-b">C1</text>
+            <line x1="90" y1="463" x2="90" y2="545" class="wire-gnd" />
+            <text x="48" y="549" text-anchor="end" class="lbl-b">BATT-</text>
+
+            <!-- Taps + RIN (47 ohm) + CIN (1uF) into BQ76925 -->
+            <!-- BAT Schottky branch -->
+            <path d="M 90 154 L 380 154 L 380 205 L 430 205" class="wire-pwr" />
+            <polygon points="325,146 325,162 340,154" fill="#fff" stroke="#b91c1c" stroke-width="1.6" />
+            <line x1="340" y1="145" x2="340" y2="163" stroke="#b91c1c" stroke-width="1.6" />
+            <text x="332" y="140" text-anchor="middle" class="lbl-sm">DBAT (Schottky)</text>
+            <text x="392" y="148" class="lbl-sm">CBAT 1&mu;F</text>
+
+            <!-- Draw 5 RC tap lines for VC4, VC3, VC2, VC1, VC0 -->
+            <!-- VC4 (y=234) -->
+            <circle cx="90" cy="154" r="3" class="dot" />
+            <path d="M 115 154 L 185 154 L 185 234 L 245 234" class="wire-ana" />
+            <rect x="245" y="226" width="46" height="16" fill="#fff" stroke="#4338ca" stroke-width="1.6" />
+            <text x="268" y="238" text-anchor="middle" class="lbl-sm">47&Omega;</text>
+            <line x1="291" y1="234" x2="430" y2="234" class="wire-ana" />
+
+            <!-- Unused VC5 & VC6 shorted to VC4 (standard 4S) -->
+            <circle cx="395" cy="234" r="3" fill="#4338ca" />
+            <path d="M 395 234 L 395 218 L 430 218" class="wire-ana" stroke-dasharray="3 2" />
+            <text x="387" y="214" text-anchor="end" class="lbl-sm">VC6,VC5&rarr;VC4*</text>
+
+            <!-- VC3 (y=268) -->
+            <circle cx="90" cy="234" r="3" class="dot" />
+            <path d="M 90 234 L 165 234 L 165 268 L 245 268" class="wire-ana" />
+            <rect x="245" y="260" width="46" height="16" fill="#fff" stroke="#4338ca" stroke-width="1.6" />
+            <text x="268" y="272" text-anchor="middle" class="lbl-sm">47&Omega;</text>
+            <line x1="291" y1="268" x2="430" y2="268" class="wire-ana" />
+
+            <!-- VC2 (y=314) -->
+            <circle cx="90" cy="314" r="3" class="dot" />
+            <line x1="90" y1="314" x2="245" y2="314" class="wire-ana" />
+            <rect x="245" y="306" width="46" height="16" fill="#fff" stroke="#4338ca" stroke-width="1.6" />
+            <text x="268" y="318" text-anchor="middle" class="lbl-sm">47&Omega;</text>
+            <line x1="291" y1="314" x2="430" y2="314" class="wire-ana" />
+
+            <!-- VC1 (y=360) -->
+            <circle cx="90" cy="394" r="3" class="dot" />
+            <path d="M 90 394 L 165 394 L 165 360 L 245 360" class="wire-ana" />
+            <rect x="245" y="352" width="46" height="16" fill="#fff" stroke="#4338ca" stroke-width="1.6" />
+            <text x="268" y="364" text-anchor="middle" class="lbl-sm">47&Omega;</text>
+            <line x1="291" y1="360" x2="430" y2="360" class="wire-ana" />
+
+            <!-- VC0 (y=406) -->
+            <circle cx="90" cy="480" r="3" class="dot" />
+            <path d="M 90 480 L 185 480 L 185 406 L 245 406" class="wire-ana" />
+            <rect x="245" y="398" width="46" height="16" fill="#fff" stroke="#4338ca" stroke-width="1.6" />
+            <text x="268" y="410" text-anchor="middle" class="lbl-sm">47&Omega;</text>
+            <line x1="291" y1="406" x2="430" y2="406" class="wire-ana" />
+
+            <!-- Differential CIN = 1uF caps between adjacent tap lines -->
+            <g stroke="#4338ca" stroke-width="1.5">
+              <line x1="330" y1="234" x2="330" y2="247" /><line x1="321" y1="247" x2="339" y2="247" />
+              <line x1="321" y1="254" x2="339" y2="254" /><line x1="330" y1="254" x2="330" y2="268" />
+              <line x1="330" y1="268" x2="330" y2="287" /><line x1="321" y1="287" x2="339" y2="287" />
+              <line x1="321" y1="294" x2="339" y2="294" /><line x1="330" y1="294" x2="330" y2="314" />
+              <line x1="330" y1="314" x2="330" y2="333" /><line x1="321" y1="333" x2="339" y2="333" />
+              <line x1="321" y1="340" x2="339" y2="340" /><line x1="330" y1="340" x2="330" y2="360" />
+              <line x1="330" y1="360" x2="330" y2="379" /><line x1="321" y1="379" x2="339" y2="379" />
+              <line x1="321" y1="386" x2="339" y2="386" /><line x1="330" y1="386" x2="330" y2="406" />
+            </g>
+            <text x="344" y="255" class="lbl-sm">1&mu;F</text>
+            <text x="344" y="295" class="lbl-sm">1&mu;F</text>
+            <text x="344" y="341" class="lbl-sm">1&mu;F</text>
+            <text x="344" y="387" class="lbl-sm">1&mu;F</text>
+            <text x="268" y="218" text-anchor="middle" class="lbl-sm">RIN 0.25W</text>
+
+            <!-- BQ76925 IC -->
+            <rect x="430" y="182" width="190" height="295" rx="8" class="ic" />
+            <text x="525" y="206" text-anchor="middle" font-size="13" font-weight="800">U1: TI BQ76925</text>
+            <text x="525" y="221" text-anchor="middle" class="lbl-sm">20-TSSOP / 24-VQFN</text>
+            <!-- Left pins -->
+            <text x="438" y="209" class="lbl">BAT</text>
+            <text x="438" y="222" class="lbl">VC5/6</text>
+            <text x="438" y="238" class="lbl">VC4</text>
+            <text x="438" y="272" class="lbl">VC3</text>
+            <text x="438" y="318" class="lbl">VC2</text>
+            <text x="438" y="364" class="lbl">VC1</text>
+            <text x="438" y="410" class="lbl">VC0</text>
+            <text x="438" y="440" class="lbl">SENSEP</text>
+            <text x="438" y="464" class="lbl">SENSEN</text>
+            <!-- Right pins -->
+            <text x="612" y="218" text-anchor="end" class="lbl">V3P3</text>
+            <text x="612" y="246" text-anchor="end" class="lbl">VREF</text>
+            <text x="612" y="276" text-anchor="end" class="lbl">VCOUT</text>
+            <text x="612" y="306" text-anchor="end" class="lbl">VIOUT</text>
+            <text x="612" y="346" text-anchor="end" class="lbl">SCL</text>
+            <text x="612" y="376" text-anchor="end" class="lbl">SDA</text>
+            <text x="612" y="406" text-anchor="end" class="lbl">ALERT</text>
+            <text x="612" y="446" text-anchor="end" class="lbl">VTB</text>
+            <text x="525" y="469" text-anchor="middle" class="lbl">VSS (AGND)</text>
+
+            <!-- V3P3 & VREF decoupling -->
+            <line x1="620" y1="214" x2="670" y2="214" class="wire" />
+            <text x="676" y="218" class="lbl-sm">CV3P3 (0.1–1&mu;F) &mdash; 4mA max!</text>
+            <line x1="620" y1="242" x2="825" y2="242" class="wire-ana" />
+            <text x="720" y="236" text-anchor="middle" class="lbl-sm">VREF 3.0V (+CREF)</text>
+
+            <!-- Analog outputs to STM32 -->
+            <line x1="620" y1="272" x2="825" y2="272" class="wire-ana" />
+            <text x="720" y="266" text-anchor="middle" class="lbl-sm">VCOUT (muxed cells)</text>
+            <line x1="620" y1="302" x2="825" y2="302" class="wire-cur" />
+            <text x="720" y="296" text-anchor="middle" class="lbl-sm">VIOUT (80 mV/A)</text>
+
+            <!-- I2C + ALERT + Pull-ups to 3V3 -->
+            <line x1="620" y1="342" x2="825" y2="342" class="wire-dig" />
+            <line x1="620" y1="372" x2="825" y2="372" class="wire-dig" />
+            <line x1="620" y1="402" x2="825" y2="402" class="wire-pwr" style="stroke-width:1.7" />
+            <!-- Pull-up resistors -->
+            <line x1="710" y1="342" x2="710" y2="320" class="wire" />
+            <text x="710" y="317" text-anchor="middle" class="lbl-sm">4.7k</text>
+            <line x1="748" y1="372" x2="748" y2="320" class="wire" />
+            <text x="748" y="317" text-anchor="middle" class="lbl-sm">4.7k</text>
+            <line x1="786" y1="402" x2="786" y2="320" class="wire" />
+            <text x="786" y="317" text-anchor="middle" class="lbl-sm">10k</text>
+            <text x="748" y="308" text-anchor="middle" class="lbl-sm" fill="#b91c1c">(to +3V3)</text>
+
+            <!-- VTB NTC Divider -->
+            <path d="M 620 442 L 665 442 L 665 432 L 735 432" class="wire-dig" />
+            <rect x="678" y="424" width="42" height="16" fill="#fff" stroke="#0f766e" stroke-width="1.5" />
+            <text x="699" y="435" text-anchor="middle" class="lbl-sm">10k</text>
+            <line x1="735" y1="432" x2="825" y2="432" class="wire-ana" />
+            <text x="780" y="426" text-anchor="middle" class="lbl-sm">ADC_TEMP</text>
+            <circle cx="735" cy="432" r="2.8" class="dot" />
+            <line x1="735" y1="432" x2="735" y2="452" class="wire" />
+            <rect x="720" y="452" width="30" height="28" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5" />
+            <text x="735" y="470" text-anchor="middle" class="lbl-sm">NTC</text>
+            <line x1="735" y1="480" x2="735" y2="495" class="wire" />
+            <line x1="726" y1="495" x2="744" y2="495" class="wire" />
+            <text x="752" y="472" class="lbl-sm">103AT-11</text>
+
+            <!-- STM32G474RE IC -->
+            <rect x="825" y="182" width="210" height="295" rx="8" fill="#f0f9ff" stroke="#0369a1" stroke-width="2.2" />
+            <text x="930" y="206" text-anchor="middle" font-size="13" font-weight="800">U3: STM32G474RE</text>
+            <text x="930" y="221" text-anchor="middle" class="lbl-sm">3.3 V Logic &bull; 170 MHz</text>
+            <text x="833" y="246" class="lbl">ADC_VREF</text>
+            <text x="833" y="276" class="lbl">ADC_INx</text>
+            <text x="833" y="306" class="lbl">ADC_INy</text>
+            <text x="833" y="346" class="lbl">I2C_SCL</text>
+            <text x="833" y="376" class="lbl">I2C_SDA</text>
+            <text x="833" y="406" class="lbl">EXTI_ALERT</text>
+            <text x="833" y="436" class="lbl">ADC_INz</text>
+            <text x="930" y="468" text-anchor="middle" class="lbl">CHG_EN &nbsp;&nbsp;&nbsp; DSG_EN</text>
+
+            <!-- USART2 / SWD right side -->
+            <line x1="1035" y1="265" x2="1095" y2="265" class="wire" />
+            <text x="1100" y="269" class="lbl-sm">PA2/PA3</text>
+            <line x1="1035" y1="295" x2="1095" y2="295" class="wire" />
+            <text x="1100" y="299" class="lbl-sm">SWD</text>
+            <line x1="1035" y1="325" x2="1095" y2="325" class="wire" />
+            <text x="1100" y="329" class="lbl-sm">LD2 PA5</text>
+
+            <!-- Low-side High-Current Return Path -->
+            <line x1="90" y1="545" x2="295" y2="545" class="wire-gnd" />
+            <!-- Shunt Resistor 10 mOhm 3W -->
+            <rect x="295" y="533" width="84" height="24" rx="2" fill="#fff7ed" stroke="#ea580c" stroke-width="2.2" />
+            <text x="337" y="549" text-anchor="middle" class="lbl-b">10 m&Omega;</text>
+            <text x="337" y="572" text-anchor="middle" class="lbl-sm">R_shunt, 3 W Kelvin</text>
+            <!-- Kelvin taps to SENSEP/SENSEN -->
+            <path d="M 302 533 L 302 460 L 430 460" class="wire-cur" />
+            <rect x="346" y="452" width="44" height="16" fill="#fff" stroke="#c2410c" stroke-width="1.5" />
+            <text x="368" y="464" text-anchor="middle" class="lbl-sm">100&Omega;</text>
+            <path d="M 372 533 L 372 496 L 392 496 L 392 436 L 430 436" class="wire-cur" />
+            <rect x="394" y="428" width="32" height="16" fill="#fff" stroke="#c2410c" stroke-width="1.5" />
+            <text x="410" y="440" text-anchor="middle" class="lbl-sm">100</text>
+            <text x="410" y="492" class="lbl-sm">0.1&mu;F</text>
+            <line x1="416" y1="436" x2="416" y2="445" stroke="#c2410c" stroke-width="1.4" />
+            <line x1="409" y1="445" x2="423" y2="445" stroke="#c2410c" stroke-width="1.4" />
+            <line x1="409" y1="451" x2="423" y2="451" stroke="#c2410c" stroke-width="1.4" />
+            <line x1="416" y1="451" x2="416" y2="460" stroke="#c2410c" stroke-width="1.4" />
+
+            <!-- Star Ground Tie -->
+            <circle cx="379" cy="545" r="4" fill="#0f766e" />
+            <text x="379" y="592" text-anchor="middle" class="lbl-sm" fill="#0f766e">★ Star Tie: PGND ↔ AGND</text>
+
+            <!-- Back-to-back Common-Source N-MOSFETs -->
+            <line x1="379" y1="545" x2="625" y2="545" class="wire-gnd" />
+            <!-- Q_CHG (Drain left BATT-, Source middle) -->
+            <rect x="625" y="518" width="128" height="58" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+            <text x="689" y="538" text-anchor="middle" class="lbl-b">Q_CHG (N-CH)</text>
+            <text x="689" y="553" text-anchor="middle" class="lbl-sm">D &larr; &mdash; &bull; &mdash; &rarr; S</text>
+            <text x="689" y="567" text-anchor="middle" class="lbl-sm">Diode: S&rarr;D (blocks CHG)</text>
+
+            <line x1="753" y1="545" x2="808" y2="545" class="wire-gnd" />
+            <text x="780" y="536" text-anchor="middle" class="lbl-sm">S-S</text>
+
+            <!-- Q_DSG (Source middle, Drain right PACK-) -->
+            <rect x="808" y="518" width="128" height="58" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+            <text x="872" y="538" text-anchor="middle" class="lbl-b">Q_DSG (N-CH)</text>
+            <text x="872" y="553" text-anchor="middle" class="lbl-sm">S &larr; &mdash; &bull; &mdash; &rarr; D</text>
+            <text x="872" y="567" text-anchor="middle" class="lbl-sm">Diode: S&rarr;D (blocks DSG)</text>
+
+            <line x1="936" y1="545" x2="1080" y2="545" class="wire-gnd" />
+            <text x="1088" y="549" class="lbl-b">PACK-</text>
+
+            <!-- Gate drive lines from STM32 -->
+            <path d="M 885 477 L 885 496 L 689 496 L 689 518" fill="none" stroke="#7c3aed" stroke-width="1.8" />
+            <path d="M 968 477 L 968 504 L 872 504 L 872 518" fill="none" stroke="#7c3aed" stroke-width="1.8" />
+            <text x="785" y="492" text-anchor="middle" class="lbl-sm" fill="#5b21b6">Driver / 100k&Omega; PD / 22&Omega; R_G (OFF at reset)</text>
+
+            <!-- Footnote -->
+            <text x="65" y="625" class="lbl-sm">*Standard 4S tie-off: keep VBAT within 240 mV of VC4 (Schottky DBAT). Alternate (SLUSAM9E Table 1): short VC5 to VC4 and wire Cell 4 to VC6–VC5 (allows 1.2 V drop).</text>
+          </svg>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Key Design Reminders &amp; Pin Reference</h2>
+        <div class="notes-grid">
+          <div class="note-box">
+            <h3>1. Common-Source Back-to-Back FETs</h3>
+            Sources tied together (<code>S-S</code>). Body diodes point outward in opposite directions so <code>Q_CHG</code> blocks charging while <code>Q_DSG</code> blocks discharging when commanded OFF.
+          </div>
+          <div class="note-box">
+            <h3>2. Star Ground &amp; Kelvin Shunt</h3>
+            Route <code>SENSEP</code> and <code>SENSEN</code> directly from the inner pads of the <code>10 m&Omega;</code> shunt. Tie noisy power ground (<code>PGND</code>) and clean AFE/MCU ground (<code>AGND</code>) at a single star point.
+          </div>
+          <div class="note-box">
+            <h3>3. 3.3 V Supply &amp; GPIO Drive</h3>
+            BQ76925 <code>V3P3</code> only delivers <code>4 mA</code> max (3–4 mA per <code>SLUSAM9E</code>/<code>SLUA707</code>). Use a buck (<code>Vin &ge;24–36 V</code>) for standalone 170 MHz PCB, <code>VCTL</code> bypass NPN/FET for low-current sleep, or USB power on a Nucleo shield (<strong>do not tie</strong> <code>V3P3</code> to Nucleo <code>3V3</code>). Add <code>100 k&Omega;</code> gate pull-downs.
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Quick Pin Mapping (BQ76925 &harr; STM32G474RE)</h2>
+        <table>
+          <thead>
+            <tr><th>BQ76925 Pin</th><th>Type</th><th>Connected To</th><th>Firmware / Config Role</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>VC0..VC4</code></td><td>Analog In</td><td>4S cell taps via <code>47 &Omega; / 1 &mu;F</code></td><td><code>BMS_CFG_SERIES_CELLS = 4U</code>; OV/UV/Balance</td></tr>
+            <tr><td><code>VC5, VC6</code></td><td>Analog In</td><td>Shorted to <code>VC4</code> (or Table 1 alt)</td><td>Unused upper channels for 4S pack</td></tr>
+            <tr><td><code>SENSEP, SENSEN</code></td><td>Analog Diff In</td><td><code>10 m&Omega;</code> shunt via <code>100 &Omega; / 0.1 &mu;F</code></td><td><code>BMS_CFG_SHUNT_MOHM = 10U</code>; 8&times; gain</td></tr>
+            <tr><td><code>VCOUT</code></td><td>Analog Out</td><td>STM32 <code>PA0</code> (<code>ADC1_IN1</code> / <code>A0</code>)</td><td>Muxed individual cell voltages</td></tr>
+            <tr><td><code>VIOUT</code></td><td>Analog Out</td><td>STM32 <code>PA1</code> (<code>ADC1_IN2</code> / <code>A1</code>)</td><td><code>80 mV/A</code> bidirectional pack current</td></tr>
+            <tr><td><code>VREF</code></td><td>Ref Out</td><td>STM32 <code>PB0</code> (<code>ADC1_IN15</code> / <code>A3</code>)</td><td><code>3.0 V</code> calibrated (<code>REF_SEL = 1</code>)</td></tr>
+            <tr><td><code>VTB</code></td><td>Switched Bias</td><td><code>10 k&Omega;</code> + <code>103AT-11</code> &rarr; <code>PC0</code> (<code>ADC1_IN6</code> / <code>A5</code>)</td><td>Switchable bias (&le;1 mA); <code>RTB ~90 &Omega;</code></td></tr>
+            <tr><td><code>SCL, SDA</code></td><td>I&sup2;C (open-drain)</td><td>STM32 <code>PB8/PB9</code> (<code>I2C1</code> / <code>D15,D14</code>) + <code>4.7 k&Omega;</code></td><td>CRC-8 poly <code>0x07</code>; combined addr</td></tr>
+            <tr><td><code>ALERT</code></td><td>Open-drain Out</td><td>STM32 <code>PB10</code> (<code>EXTI10</code>) + <code>10 k&Omega;</code> pull-up</td><td><code>125 mV</code> (<code>12.5 A</code>) SC comparator</td></tr>
+            <tr><td><code>CHG / DSG / PRECHG</code></td><td>MCU Outputs</td><td>STM32 <code>PC7 / PC8 / PC9</code> (default LOW)</td><td>Fail-safe OFF at reset (<code>bsp_gpio.c</code>)</td></tr>
+            <tr><td><code>V3P3 / VCTL</code></td><td>Regulator</td><td>Local decoupling (<code>0.1–1 &mu;F</code>)</td><td>Internal LDO only <code>4 mA</code> max</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <footer>
+      Generated for <code>stm32_lab/docs/app_bms/</code> &mdash; companion to <code>bms_hw1_design.md</code>, <code>bms_12v_spec.md</code>, and <code>bms_config_signal_map.html</code>.
+    </footer>
+  </div>
+
+  <script>
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Block inspector details
+    const INFO = {
+      pack:    "<strong>4S1P LiFePO4 Pack:</strong> 4 series cells (3.2 V nominal each, 12.8 V pack, 10.0–14.6 V range), 3.2 Ah (40.96 Wh). Flat OCV plateau makes Coulomb counting + OV/UV anchoring essential.",
+      ntc:     "<strong>103AT-11 NTC Thermistor:</strong> 10 k&Omega; &plusmn;1% at 25 &deg;C, B = 3435 K &plusmn;1%. Mount thermally against the cells to enforce tighter charge limits (0..45 &deg;C) vs. discharge (-10..60 &deg;C).",
+      prot_in: "<strong>Input Protection:</strong> 10–15 A DC fuse (&ge;24 V rating) + SMBJ18A/22A TVS + reverse-polarity protection on PACK+.",
+      buck:    "<strong>3.3 V Synchronous Buck:</strong> Vin &ge;24–36 V, &ge;300 mA. Required because bare TLV1117 (~15 V max) lacks margin above 14.6 V and BQ76925's V3P3 only supplies 4 mA max.",
+      rc:      "<strong>Cell RC Filter &amp; Balancing Resistors:</strong> RIN = 47 &Omega; (0.25 W) + CIN = 1 &mu;F (fc &asymp; 3.39 kHz). Keeps peak internal balance current at 38.8 mA (&lt; 50 mA limit).",
+      ntc_div: "<strong>NTC Bias Divider:</strong> 10 k&Omega; pull-up from BQ76925 VTB + 100 nF cap to GND. Peak current at 60 &deg;C is 0.252 mA (&lt; 1 mA limit). Compensate RTB &asymp; 90 &Omega; in firmware.",
+      afe:     "<strong>TI BQ76925 AFE:</strong> Multiplexes cell voltages onto VCOUT, amplifies shunt voltage 8&times; onto VIOUT, runs 125 mV SC comparator (ALERT), provides 3.0 V VREF, and controls non-adjacent passive balancing FETs over I&sup2;C.",
+      shunt:   "<strong>10 m&Omega; 3 W Shunt + Filter:</strong> 4-terminal Kelvin resistor with 100 &Omega; / 0.1 &mu;F diff RC filter (fc &asymp; 7.96 kHz). 5 A = 50 mV (0.25 W); 12.5 A SC = 125 mV (exact VITRIP step).",
+      fets:    "<strong>Back-to-Back Protection FETs:</strong> Low-side common-source N-CH MOSFETs (V_DS &ge;30 V, R_DS(on) &le;10 m&Omega;). ~0.20 W/FET at 5 A. Use 100 k&Omega; gate pull-downs so FETs stay OFF during MCU reset.",
+      mcu:     "<strong>STM32G474RE Host MCU:</strong> Runs <code>library/bms</code> (<code>bms_protect</code>, <code>bms_balance</code>, <code>bms_soc</code>, <code>bms_core</code>) at 100 ms cadence. Commands CHG/DSG FETs OFF at reset until first valid scan.",
+      term_p:  "<strong>PACK+ Terminal:</strong> Fused positive power connection to charger or load (10.0–14.6 V).",
+      term_n:  "<strong>PACK- Terminal:</strong> Switched low-side return isolated from BATT- by back-to-back CHG/DSG MOSFETs.",
+      uart:    "<strong>UART Debug Log:</strong> USART2 (PA2/PA3) at 115200 8N1 via ST-Link VCP. Prints BMS telemetry every 1 s via <code>library/log</code>.",
+      swd:     "<strong>ST-Link SWD + LD2:</strong> Programming, live GDB debugging, and PA5 heartbeat LED.",
+      can:     "<strong>Phase 5 Extensions:</strong> STM32G474RE native FDCAN transceiver for EV telemetry + optional I&sup2;C EEPROM for SoC/fault persistence."
+    };
+
+    document.querySelectorAll(".blk").forEach(el => {
+      el.addEventListener("click", () => {
+        document.querySelectorAll(".blk").forEach(b => b.classList.remove("selected"));
+        el.classList.add("selected");
+        document.getElementById("blockInspector").innerHTML = INFO[el.dataset.info] || "";
+      });
+    });
+  </script>
+</body>
+</html>

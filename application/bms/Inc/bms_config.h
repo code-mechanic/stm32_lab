@@ -155,6 +155,17 @@ extern "C" {
 #define BMS_CFG_CHG_OC_TRIP_MA          (3000)
 
 /**
+ * @brief Software Charge Over-Current (OC) recovery threshold.
+ *
+ * - Units:      mA (positive)
+ * - Default:    2000 (2.0 A)
+ * - Constraint: Must be strictly less than BMS_CFG_CHG_OC_TRIP_MA.
+ * - Action:     Permits clearing CHG OC fault after debounce period.
+ * - Edit when:  Tuning charge OC hysteresis.
+ */
+#define BMS_CFG_CHG_OC_RECOVER_MA       (2000)
+
+/**
  * @brief Software Discharge Over-Current (OC) trip magnitude.
  *
  * - Units:      mA (positive magnitude; compared against -current_ma)
@@ -165,6 +176,51 @@ extern "C" {
  * - Edit when:  Matching load rating or cell max discharge C-rate.
  */
 #define BMS_CFG_DSG_OC_TRIP_MA          (8000)
+
+/**
+ * @brief Software Discharge Over-Current (OC) recovery magnitude.
+ *
+ * - Units:      mA (positive magnitude; compared against -current_ma)
+ * - Default:    5000 (5.0 A)
+ * - Constraint: Must be strictly less than BMS_CFG_DSG_OC_TRIP_MA.
+ * - Action:     Permits clearing DSG OC fault after debounce period.
+ * - Edit when:  Tuning discharge OC hysteresis.
+ */
+#define BMS_CFG_DSG_OC_RECOVER_MA       (5000)
+
+/* --------------------------------------------------------------------------
+ * Protection Debounce Timers
+ * -------------------------------------------------------------------------- */
+
+/**
+ * @brief Debounce time for cell OV and UV trip/recovery.
+ *
+ * - Units:      milliseconds (ms)
+ * - Default:    1000U (1.0 s)
+ * - Note:       Filters brief load-step voltage sag or charger spikes.
+ * - Edit when:  Tuning voltage fault responsiveness.
+ */
+#define BMS_CFG_VOLT_DEBOUNCE_MS        (1000U)
+
+/**
+ * @brief Debounce time for software charge/discharge OC trip/recovery.
+ *
+ * - Units:      milliseconds (ms)
+ * - Default:    500U (0.5 s)
+ * - Note:       Allows short capacitive inrush; SC bypasses this timer.
+ * - Edit when:  Matching load inrush profile.
+ */
+#define BMS_CFG_CURR_DEBOUNCE_MS        (500U)
+
+/**
+ * @brief Debounce time for OT and UT trip/recovery.
+ *
+ * - Units:      milliseconds (ms)
+ * - Default:    2000U (2.0 s)
+ * - Note:       Temperature changes slowly; filters ADC/EMI glitches.
+ * - Edit when:  Tuning thermal fault filtering.
+ */
+#define BMS_CFG_TEMP_DEBOUNCE_MS        (2000U)
 
 /* --------------------------------------------------------------------------
  * Pack Temperature Protection Thresholds
@@ -213,6 +269,16 @@ extern "C" {
  */
 #define BMS_CFG_DSG_UT_TRIP_DECI_C      (-100)
 
+/**
+ * @brief Temperature recovery hysteresis applied to all OT/UT thresholds.
+ *
+ * - Units:      0.1 degC (positive)
+ * - Default:    50 (5.0 degC)
+ * - Example:    CHG OT trips at 45.0 degC and recovers at 40.0 degC.
+ * - Edit when:  Adjusting thermal fault recovery margin.
+ */
+#define BMS_CFG_TEMP_HYST_DECI_C        (50)
+
 /* --------------------------------------------------------------------------
  * Passive Cell Balancing Parameters
  * -------------------------------------------------------------------------- */
@@ -236,6 +302,40 @@ extern "C" {
  * - Edit when:  Tuning balancing aggressiveness or ADC noise margin.
  */
 #define BMS_CFG_BALANCE_DELTA_MV        (25U)
+
+/**
+ * @brief Maximum discharge current at which balancing is still permitted.
+ *
+ * - Units:      mA (negative = discharge direction)
+ * - Default:    -200 (-0.2 A)
+ * - Note:       Allows balancing during charging or light idle/rest only.
+ * - Edit when:  Changing idle current threshold for balancing.
+ */
+#define BMS_CFG_BALANCE_MAX_DSG_MA      (-200)
+
+/**
+ * @brief Alternation period between even and odd balancing phases.
+ *
+ * - Units:      milliseconds (ms)
+ * - Default:    1000U (1.0 s per phase)
+ * - HW rule:    BQ76925 blocks simultaneous adjacent cell balancing FETs.
+ * - Edit when:  Tuning thermal spread / alternation cadence during balancing.
+ */
+#define BMS_CFG_BALANCE_PHASE_MS        (1000U)
+
+/* --------------------------------------------------------------------------
+ * State of Charge (SoC) Estimation
+ * -------------------------------------------------------------------------- */
+
+/**
+ * @brief Zero-current deadband for Coulomb counting drift suppression.
+ *
+ * - Units:      mA (magnitude around 0 mA)
+ * - Default:    20 (0.02 A, ~2 LSB on 12-bit ADC with 10 mOhm, 8x gain)
+ * - Note:       Currents with |I| <= deadband are ignored in integration.
+ * - Edit when:  Adjusting after measuring real shunt/ADC offset noise.
+ */
+#define BMS_CFG_SOC_ZERO_DEADBAND_MA    (20)
 
 /* --------------------------------------------------------------------------
  * Cooperative Scheduler Timing

@@ -3,6 +3,8 @@
 // +--------------------------------------------------------------------------+
 
 #include "main.h"
+#include "bms_hw_pins.h"
+#include "bsp_gpio.h"
 #include "stm32g4xx_it.h"
 
 // +--------------------------------------------------------------------------+
@@ -87,6 +89,19 @@ void PendSV_Handler(void)
 void SysTick_Handler(void)
 {
     HAL_IncTick();
+}
+
+void EXTI15_10_IRQHandler(void)
+{
+    HAL_GPIO_EXTI_IRQHandler(BMS_PIN_ALERT_PIN);
+}
+
+void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin)
+{
+    if (gpio_pin == BMS_PIN_ALERT_PIN)
+    {
+        bsp_gpio_alert_isr();
+    }
 }
 
 // +--------------------------------------------------------------------------+
